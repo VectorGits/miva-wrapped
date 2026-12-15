@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+.DS_Store
+# real student records: never commit
+local/
+dump-out*/

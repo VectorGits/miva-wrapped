@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="354" height="784" viewBox="0 0 354 784" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Texture &#194;&#183; crosshairs">
+<path d="M0 5H12V7H0V5Z" fill="#FFD9B8"/>
+<path d="M5 0H7V12H5V0Z" fill="#FFD9B8"/>
+<path d="M342 5H354V7H342V5Z" fill="#FFD9B8"/>
+<path d="M347 0H349V12H347V0Z" fill="#FFD9B8"/>
+<path d="M0 777H12V779H0V777Z" fill="#FFD9B8"/>
+<path d="M5 772H7V784H5V772Z" fill="#FFD9B8"/>
+<path d="M342 777H354V779H342V777Z" fill="#FFD9B8"/>
+<path d="M347 772H349V784H347V772Z" fill="#FFD9B8"/>
+</g>
+</svg>

@@ -1,0 +1,39 @@
+import '@fontsource/anton/latin-400.css'
+import '@fontsource/chokokutai/latin-400.css'
+import '@fontsource/shrikhand/latin-400.css'
+import '@fontsource/anta/latin-400.css'
+import '@fontsource/bagel-fat-one/latin-400.css'
+import '@fontsource/alegreya-sans/latin-900.css'
+import '@fontsource/familjen-grotesk/latin-700.css'
+import '@fontsource-variable/instrument-sans/index.css'
+import '@fontsource-variable/bricolage-grotesque/opsz.css'
+import './style.css'
+import { createRoot } from 'react-dom/client'
+import { Story } from './Story'
+import { DEMO, decodeStats, type WrappedStats } from './stats'
+
+async function load(): Promise<{ stats: WrappedStats; notice: string | null }> {
+  const link = /^#s=(.+)$/.exec(location.hash)
+  if (link) {
+    const stats = decodeStats(link[1])
+    return stats ? { stats, notice: null } : { stats: DEMO, notice: 'That link is broken. Showing a sample.' }
+  }
+  // Real student data is only ever read by the dev server, never bundled.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).get('data') === 'me') {
+    const res = await fetch('/local/me.json')
+    if (res.ok) return { stats: await res.json(), notice: null }
+  }
+  return { stats: DEMO, notice: null }
+}
+
+// Cards measure their text while building, so the fonts have to be there first.
+const fonts = Promise.all([
+  '16px Anton', '16px Chokokutai', '16px Shrikhand', '16px Anta', "16px 'Bagel Fat One'", "900 16px 'Alegreya Sans'",
+  "700 16px 'Familjen Grotesk'", "700 16px 'Instrument Sans Variable'", "800 16px 'Bricolage Grotesque Variable'",
+].map((f) => document.fonts.load(f)))
+const giveUp = new Promise((done) => setTimeout(done, 4000))
+
+void Promise.all([load(), Promise.race([fonts, giveUp])]).then(([data]) => {
+  addEventListener('hashchange', () => location.reload())
+  createRoot(document.getElementById('root')!).render(<Story {...data} />)
+})

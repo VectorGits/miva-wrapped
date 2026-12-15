@@ -1,0 +1,41 @@
+# miva-wrapped
+
+A student's time at Miva as a tap-through story: nine cards that morph into each other.
+Vite, React and GSAP. Fixed 390 x 844 stage, scaled to the window.
+
+## Run
+
+    npm install
+    npm run dev       # sample student
+    npm test
+    npm run build     # static site in dist/
+
+| URL | Shows |
+| --- | --- |
+| `/` | the sample student from Figma |
+| `/?data=me` | `local/me.json` (dev server only, never bundled) |
+| `/#s=...` | a shared link; the stats are in the link itself |
+| `/?card=3&still` | one card, frozen in its final state, for comparing with Figma |
+
+To fill `local/me.json` from a MivaX dump folder: `npm run stats -- ../scripts/dump-out`.
+`local/` is ignored by git because it holds real student records.
+
+## How it fits together
+
+- `src/Story.tsx`: the player. Morphing, progress, tap/hold/keys, tilt, share.
+- `src/scenes/`: one file per card. Each gives its colours, its 19 tiles, its markup and its GSAP timeline.
+- `src/kit.tsx`: easing curves and shared pieces.
+- `src/stats.ts`: the data shape, the MivaX conversion, persona and degree rules, share links.
+- `src/sound.ts`: sound effects, made in the browser. There are no audio files.
+
+**Morphing.** Every card describes the same 19 tiles. On a change the player tweens each tile from where it is
+to where the next card wants it, so the floor of one card becomes the decimal point and confetti of the next.
+
+**Adding a card.** Write a scene in `src/scenes/` and add it to the list in `src/scenes/index.ts`.
+`rest` is the time at which everything is in place; reduced motion and share images jump there.
+
+Cards without data are left out: no CGPA, fewer than two graded semesters, or no LMS activity.
+
+## Fonts
+
+All from Fontsource (open licences), except Styro, Chorus and Broadway, which are only used as outlined shapes.
