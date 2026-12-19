@@ -6,6 +6,21 @@ export interface SemesterStat {
   gpa: number
 }
 
+export interface CourseMark {
+  code: string
+  name: string
+  score: number
+  symbol: string
+  level: number
+  semester: 1 | 2
+}
+
+export interface Programme {
+  name: string
+  faculty: string
+  level: number
+}
+
 export interface WrappedStats {
   name: string
   courses: number
@@ -17,6 +32,15 @@ export interface WrappedStats {
   completion: number | null
   completionCourses: number
   persona: PersonaId
+  // Optional: older links and local/me.json files do not have these. A missing one leaves its card out.
+  best?: CourseMark | null
+  /** The lowest score that was still a pass. */
+  toughest?: CourseMark | null
+  /** How many finished courses got each letter, A first. */
+  grades?: { symbol: string; count: number }[]
+  mostAs?: { level: number; semester: 1 | 2; a: number; of: number } | null
+  units?: { done: number; required: number } | null
+  programme?: Programme | null
 }
 
 export const PERSONAS = [
@@ -53,6 +77,12 @@ export const DEMO: WrappedStats = {
   completion: 28,
   completionCourses: 16,
   persona: 'maverick',
+  best: { code: 'COS 201', name: 'Computer Programming I', score: 97, symbol: 'A', level: 200, semester: 1 },
+  toughest: { code: 'MTH 202', name: 'Elementary Differential Equations', score: 52, symbol: 'C', level: 200, semester: 2 },
+  grades: [{ symbol: 'A', count: 38 }, { symbol: 'B', count: 13 }, { symbol: 'C', count: 3 }],
+  mostAs: { level: 200, semester: 2, a: 7, of: 7 },
+  units: { done: 126, required: 160 },
+  programme: { name: 'BSc Computer Science', faculty: 'School of Computing', level: 400 },
 }
 
 export interface DegreeClass {
@@ -83,11 +113,31 @@ export function bestSemester(list: SemesterStat[]): number {
 
 export const ordinal = (n: number) => (n === 1 ? '1st' : '2nd')
 
+/** The largest rise from one graded semester to the next; on a tie the most recent one wins. */
+export function biggestJump(list: SemesterStat[]): { at: number; by: number } | null {
+  let jump: { at: number; by: number } | null = null
+  for (let i = 1; i < list.length; i++) {
+    const by = Math.round((list[i].gpa - list[i - 1].gpa) * 100) / 100
+    if (by > 0 && (!jump || by >= jump.by)) jump = { at: i, by }
+  }
+  return jump
+}
+
+/**
+ * Units each programme needs to graduate, keyed by the API's programme_name. The API's own two
+ * "minimum_unit_required" figures contradict each other, so neither is used.
+ * A programme that is not listed here gets no degree progress card.
+ */
+export const REQUIRED_UNITS: Record<string, number> = {}
+
 // ---------- MivaX API -> WrappedStats ----------
 
 interface ApiCourse {
   course_code: string
   status: string
+  course_name?: string
+  score?: number | null
+  symbol?: string
 }
 interface ApiSemester {
   semester_type: string
@@ -96,8 +146,8 @@ interface ApiSemester {
   courses?: ApiCourse[]
 }
 export interface ApiDashboard {
-  student?: { full_name?: string }
-  summary?: { overall_cgpa?: number }
+  student?: { full_name?: string; programme_name?: string; faculty?: string }
+  summary?: { overall_cgpa?: number; course_unit_summary?: { completed_unit?: number } }
   programme_level_enrollment?: { level: string; semesters?: ApiSemester[] }[]
 }
 export interface ApiProgress {
@@ -137,19 +187,68 @@ export function pickPersona(s: Omit<WrappedStats, 'persona'>): PersonaId {
   return 'explorer'
 }
 
+type Mark = CourseMark & { start: string }
+
+/** Highlights from finished courses. */
+function courseHighlights(marks: Mark[]) {
+  const order = (a: Mark, b: Mark) => a.level - b.level || a.semester - b.semester || a.start.localeCompare(b.start)
+  // A retaken course keeps its latest attempt.
+  const latest = [...new Map([...marks].sort(order).map((m) => [m.code, m])).values()].sort(order)
+  const strip = ({ start: _start, ...m }: Mark): CourseMark => m
+
+  // On a tie the most recent course wins.
+  let best: Mark | null = null
+  let toughest: Mark | null = null
+  for (const m of latest) {
+    if (!best || m.score >= best.score) best = m
+    if (m.symbol !== 'F' && (!toughest || m.score <= toughest.score)) toughest = m
+  }
+
+  const grades = ['A', 'B', 'C', 'D', 'E', 'F']
+    .map((symbol) => ({ symbol, count: latest.filter((m) => m.symbol === symbol).length }))
+    .filter((g) => g.count)
+
+  let mostAs: WrappedStats['mostAs'] = null
+  for (const m of latest) {
+    const same = latest.filter((x) => x.level === m.level && x.semester === m.semester)
+    const a = same.filter((x) => x.symbol === 'A').length
+    if (a && (!mostAs || a >= mostAs.a)) mostAs = { level: m.level, semester: m.semester, a, of: same.length }
+  }
+
+  return {
+    best: best ? strip(best) : null,
+    toughest: toughest && toughest.code !== best!.code ? strip(toughest) : null,
+    grades,
+    mostAs,
+  }
+}
+
+/** "Bachelor of Science in X" reads as "BSc X". */
+const shortProgramme = (name: string) => name.replace(/^Bachelor of Science(?: \(Hons\))? in /i, 'BSc ').slice(0, 80)
+
 export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): WrappedStats {
   const codes = new Set<string>()
   const graded: (SemesterStat & { start: string })[] = []
+  const marks: Mark[] = []
+  let reached = 0
   for (const level of dash.programme_level_enrollment ?? []) {
     for (const sem of level.semesters ?? []) {
-      for (const c of sem.courses ?? []) if (c.status !== 'ABANDONED') codes.add(cleanCode(c.course_code))
+      const at = {
+        level: parseInt(level.level, 10),
+        semester: sem.semester_type === 'SECOND_SEMESTER' ? (2 as const) : (1 as const),
+        start: sem.semester_start_date ?? '',
+      }
+      for (const c of sem.courses ?? []) {
+        if (c.status === 'ABANDONED') continue
+        const code = cleanCode(c.course_code)
+        codes.add(code)
+        reached = Math.max(reached, at.level)
+        // Only finished courses: a result that is still awaited must not show up early.
+        if (c.status !== 'COMPLETED' || typeof c.score !== 'number' || !c.symbol) continue
+        marks.push({ ...at, code: code.slice(0, 12), name: (c.course_name ?? '').trim().slice(0, 80), score: Math.round(c.score), symbol: c.symbol })
+      }
       if (sem.gpa > 0) {
-        graded.push({
-          level: parseInt(level.level, 10),
-          semester: sem.semester_type === 'SECOND_SEMESTER' ? 2 : 1,
-          gpa: Math.round(sem.gpa * 100) / 100,
-          start: sem.semester_start_date ?? '',
-        })
+        graded.push({ ...at, gpa: Math.round(sem.gpa * 100) / 100 })
       }
     }
   }
@@ -157,7 +256,15 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
   // A repeated semester keeps its latest attempt.
   const unique = new Map(graded.map(({ start: _start, ...s }) => [`${s.level}-${s.semester}`, s]))
   const completion = averageCompletion(progress)
+  const programmeName = (dash.student?.programme_name ?? '').trim()
+  const done = dash.summary?.course_unit_summary?.completed_unit ?? 0
+  const required = REQUIRED_UNITS[programmeName]
   const base = {
+    ...courseHighlights(marks),
+    units: required && done > 0 ? { done: Math.min(done, required), required } : null,
+    programme: programmeName && reached
+      ? { name: shortProgramme(programmeName), faculty: (dash.student?.faculty ?? '').trim().slice(0, 80), level: reached }
+      : null,
     name: (dash.student?.full_name ?? '').trim().split(/\s+/)[0] ?? '',
     courses: codes.size,
     codes: [...codes],
@@ -173,13 +280,53 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
 // The stats live in the URL fragment, which browsers never send to a server.
 
 export function encodeStats(s: WrappedStats): string {
+  const mark = (m?: CourseMark | null) => (m ? [m.code, m.name, m.score, m.symbol, m.level, m.semester] : null)
+  const extras = [
+    mark(s.best),
+    mark(s.toughest),
+    (s.grades ?? []).map((g) => [g.symbol, g.count]),
+    s.mostAs ? [s.mostAs.level, s.mostAs.semester, s.mostAs.a, s.mostAs.of] : null,
+    s.units ? [s.units.done, s.units.required] : null,
+    s.programme ? [s.programme.name, s.programme.faculty, s.programme.level] : null,
+  ]
   const compact = [
-    1, s.name, s.courses, s.codes.slice(0, 18), s.cgpa,
+    2, s.name, s.courses, s.codes.slice(0, 18), s.cgpa,
     s.semesters.map((x) => [x.level, x.semester, x.gpa]),
-    s.completion, s.completionCourses, s.persona,
+    s.completion, s.completionCourses, s.persona, extras,
   ]
   const bytes = new TextEncoder().encode(JSON.stringify(compact))
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+const LEVELS = [100, 200, 300, 400, 500]
+const num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi
+const str = (x: unknown, max: number) => typeof x === 'string' && x.length <= max
+const term = (level: unknown, semester: unknown) => LEVELS.includes(level as number) && [1, 2].includes(semester as number)
+
+/** The newer cards' part of a link. Throws on anything out of shape, which decodeStats turns into null. */
+function decodeExtras(raw: any): Partial<WrappedStats> {
+  const must = (ok: boolean) => {
+    if (!ok) throw new Error('bad link')
+  }
+  const [best, toughest, grades, mostAs, units, programme] = raw
+  const mark = (m: any): CourseMark | null => {
+    if (m === null) return null
+    const [code, name, score, symbol, level, semester] = m
+    must(str(code, 12) && str(name, 80) && num(score, 0, 100) && str(symbol, 2) && term(level, semester))
+    return { code, name, score, symbol, level, semester }
+  }
+  must(Array.isArray(grades) && grades.length <= 6 && grades.every((g) => str(g[0], 2) && num(g[1], 1, 999)))
+  if (mostAs !== null) must(term(mostAs[0], mostAs[1]) && num(mostAs[2], 1, 30) && num(mostAs[3], mostAs[2], 30))
+  if (units !== null) must(num(units[1], 1, 999) && num(units[0], 0, units[1]))
+  if (programme !== null) must(str(programme[0], 80) && str(programme[1], 80) && LEVELS.includes(programme[2]))
+  return {
+    best: mark(best),
+    toughest: mark(toughest),
+    grades: grades.map(([symbol, count]: [string, number]) => ({ symbol, count })),
+    mostAs: mostAs && { level: mostAs[0], semester: mostAs[1], a: mostAs[2], of: mostAs[3] },
+    units: units && { done: units[0], required: units[1] },
+    programme: programme && { name: programme[0], faculty: programme[1], level: programme[2] },
+  }
 }
 
 /** Returns null for anything that is not a well-formed link. */
@@ -187,18 +334,18 @@ export function decodeStats(text: string): WrappedStats | null {
   try {
     const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
     const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))))
-    const [v, name, courses, codes, cgpa, semesters, completion, completionCourses, persona] = raw
-    const num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi
-    if (v !== 1 || typeof name !== 'string' || name.length > 40) return null
+    const [v, name, courses, codes, cgpa, semesters, completion, completionCourses, persona, extras] = raw
+    if ((v !== 1 && v !== 2) || typeof name !== 'string' || name.length > 40) return null
     if (!Number.isInteger(courses) || !num(courses, 0, 999) || !num(cgpa, 0, 5)) return null
     if (!Array.isArray(codes) || codes.length > 18 || codes.some((c) => typeof c !== 'string' || c.length > 12)) return null
     if (!Array.isArray(semesters) || semesters.length > 10) return null
-    if (semesters.some((x) => ![100, 200, 300, 400, 500].includes(x[0]) || ![1, 2].includes(x[1]) || !num(x[2], 0, 5))) return null
+    if (semesters.some((x) => !term(x[0], x[1]) || !num(x[2], 0, 5))) return null
     if (completion !== null && (!Number.isInteger(completion) || !num(completion, 0, 100))) return null
     if (!num(completionCourses, 0, 999) || !PERSONAS.some((p) => p.id === persona)) return null
     return {
       name, courses, codes, cgpa, completion, completionCourses, persona,
       semesters: semesters.map(([level, semester, gpa]) => ({ level, semester, gpa })),
+      ...(v === 2 ? decodeExtras(extras) : {}),
     }
   } catch {
     return null

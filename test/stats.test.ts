@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import { reelStops } from '../src/scenes/cgpa'
 import { barLayout } from '../src/scenes/semesters'
-import { DEMO, averageCompletion, bestSemester, buildStats, decodeStats, degreeClass, encodeStats } from '../src/stats'
+import { buildScenes } from '../src/scenes'
+import { chartPoints } from '../src/scenes/trend'
+import { DEMO, REQUIRED_UNITS, averageCompletion, bestSemester, biggestJump, buildStats, decodeStats, degreeClass, encodeStats } from '../src/stats'
 
 test('a share link gives back the same stats', () => {
   const stats = { ...DEMO, name: 'Adé', completion: null }
@@ -55,4 +57,52 @@ test('MivaX data: retakes count once, abandoned courses do not count, ungraded s
     ],
   }, [])
   expect(stats).toMatchObject({ name: 'Test', courses: 2, cgpa: 4.35, semesters: [{ level: 100, semester: 2, gpa: 4.53 }], completion: null })
+})
+
+const course = (course_code: string, score: number, symbol: string, status = 'COMPLETED') => ({ course_code, course_name: course_code, status, score, symbol })
+const dashboard = {
+  student: { programme_name: 'Bachelor of Science in Software Engineering', faculty: 'School of Computing' },
+  summary: { course_unit_summary: { completed_unit: 30 } },
+  programme_level_enrollment: [
+    { level: '100_LEVEL', semesters: [{ semester_type: 'FIRST_SEMESTER', gpa: 4, courses: [course('AAA 101', 30, 'F'), course('BBB 101', 80, 'A'), course('CCC 101', 45, 'D')] }] },
+    { level: '200_LEVEL', semesters: [{ semester_type: 'FIRST_SEMESTER', gpa: 4.5, courses: [course('AAA 101', 75, 'A'), course('DDD 201', 80, 'A'), course('EEE 201', 99, 'A', 'AWAITING-RESULT')] }] },
+  ],
+}
+
+test('course highlights use the latest finished attempt, and never an awaited result', () => {
+  const stats = buildStats(dashboard, [])
+  expect(stats.best).toMatchObject({ code: 'DDD 201', score: 80 })
+  expect(stats.toughest).toMatchObject({ code: 'CCC 101', score: 45 })
+  expect(stats.grades).toEqual([{ symbol: 'A', count: 3 }, { symbol: 'D', count: 1 }])
+  expect(stats.mostAs).toEqual({ level: 200, semester: 1, a: 2, of: 2 })
+  expect(stats.programme).toEqual({ name: 'BSc Software Engineering', faculty: 'School of Computing', level: 200 })
+})
+
+test('degree progress needs a known requirement for the programme', () => {
+  expect(buildStats(dashboard, []).units).toBeNull()
+  REQUIRED_UNITS['Bachelor of Science in Software Engineering'] = 120
+  expect(buildStats(dashboard, []).units).toEqual({ done: 30, required: 120 })
+  delete REQUIRED_UNITS['Bachelor of Science in Software Engineering']
+})
+
+test('the biggest jump and its chart match the Figma card', () => {
+  expect(biggestJump(DEMO.semesters)).toEqual({ at: 7, by: 0.81 })
+  expect(biggestJump([{ level: 100, semester: 1, gpa: 4 }, { level: 100, semester: 2, gpa: 3 }])).toBeNull()
+  expect(chartPoints(DEMO.semesters).map((p) => Math.round(p.y * 10) / 10)).toEqual([533.6, 495.2, 504.8, 420, 530.4, 562.4, 648.8, 519.2])
+})
+
+test('links made before the newer cards still open', () => {
+  const old = btoa(JSON.stringify([1, 'x', 5, [], 4, [], 10, 1, 'maverick']))
+  expect(decodeStats(old)).toMatchObject({ courses: 5 })
+  expect(decodeStats(old)!.best).toBeUndefined()
+  const bad = btoa(JSON.stringify([2, 'x', 5, [], 4, [], 10, 1, 'maverick', [null, null, [['A', -1]], null, null, null]]))
+  expect(decodeStats(bad)).toBeNull()
+})
+
+test('a card without data is left out', () => {
+  const ids = (stats: typeof DEMO) => buildScenes(stats).map((scene) => scene.id)
+  const newer = ['programme', 'best-course', 'toughest-course', 'trend', 'grades', 'most-as', 'degree']
+  expect(ids(DEMO)).toEqual(expect.arrayContaining(newer))
+  const { best, toughest, grades, mostAs, units, programme, ...older } = DEMO
+  expect(ids({ ...older, semesters: [] }).filter((id) => newer.includes(id))).toEqual([])
 })

@@ -1,6 +1,6 @@
 # miva-wrapped
 
-A student's time at Miva as a tap-through story: nine cards that morph into each other.
+A student's time at Miva as a tap-through story: up to sixteen cards that morph into each other.
 Vite, React and GSAP. Fixed 390 x 844 stage, scaled to the window.
 
 ## Run
@@ -34,7 +34,11 @@ to where the next card wants it, so the floor of one card becomes the decimal po
 **Adding a card.** Write a scene in `src/scenes/` and add it to the list in `src/scenes/index.ts`.
 `rest` is the time at which everything is in place; reduced motion and share images jump there.
 
-Cards without data are left out: no CGPA, fewer than two graded semesters, or no LMS activity.
+Cards without data are left out: no CGPA, fewer than two graded semesters, no rise between semesters,
+no finished courses, or no LMS activity.
+
+The degree progress card also needs the programme's required units in `REQUIRED_UNITS` (`src/stats.ts`).
+It is empty for now, so only the sample student sees that card.
 
 ## Fonts
 

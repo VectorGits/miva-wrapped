@@ -90,6 +90,20 @@ const FONTS = {
   familjen: "'Familjen Grotesk'",
 }
 
+/** The Figma entrances: fade in while sliding from an offset. */
+export function rise(tl: gsap.core.Timeline, el: gsap.TweenTarget, at: number, from: gsap.TweenVars = { y: 28 }, duration = 0.45) {
+  tl.fromTo(el, { opacity: 0, ...from }, { opacity: 1, x: 0, y: 0, duration, ease: OUT }, at)
+}
+
+/** Fade in fast while springing to full size. */
+export function pop(tl: gsap.core.Timeline, el: gsap.TweenTarget, at: number, from = 1.5) {
+  tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: OUT }, at)
+  tl.fromTo(el, { scale: from }, { scale: 1, duration: 0.55, ease: BACK }, at)
+}
+
+/** A card's full-screen background pattern from Figma. */
+export const Texture = ({ src }: { src: string }) => <img src={src} alt="" style={{ left: 0, top: 0 }} />
+
 interface TextProps {
   f: keyof typeof FONTS
   s: number
