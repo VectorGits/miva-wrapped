@@ -235,7 +235,7 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
     // Always share the finished card, even when it is tapped halfway through its animation.
     silently(() => {
       r.morph.progress(1)
-      if (r.tl.time() < scene.rest) r.tl.time(scene.rest, false)
+      if (r.tl.time() < scene.rest || r.tl.time() > (scene.outro ?? Infinity)) r.tl.time(scene.rest, false)
     })
     try {
       const blob = await captureCard(stage.current!)

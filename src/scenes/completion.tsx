@@ -1,7 +1,7 @@
 import dotGrid from '../assets/dot-grid.svg'
 import wave from '../assets/wave.svg'
-import { CustomEase } from 'gsap/CustomEase'
-import { BACK, H, OUT, T, fillTiles, ticks, type Scene } from '../kit'
+import { gsap } from 'gsap'
+import { BACK, H, T, fillTiles, fit, pop, rise, ticks, type Scene } from '../kit'
 import { sfx } from '../sound'
 import type { WrappedStats } from '../stats'
 
@@ -9,8 +9,14 @@ const GRAPE = '#3A0F63'
 const SUN = '#F5D21F'
 const TANGERINE = '#F26B2C'
 const BUBBLE = '#DC5A1E'
-const CELL = 250
-const FILL = CustomEase.create('fill', '.3,.7,.2,1')
+const CREAM = '#FFF5E1'
+/** Where 100% is. The liquid rises from the foot of the card towards it. */
+const LINE = 150
+/** The pour: when it starts and how long the liquid takes to reach its level. */
+const POUR = 0.7
+const FILLING = 2.8
+/** How far down the card the liquid's surface is at a percentage. */
+const level = (pct: number) => H - (pct / 100) * (H - LINE)
 
 /** Bubbles from Figma: x, distance below the top of the wave image, radius. */
 const BUBBLES = [
@@ -21,9 +27,12 @@ const BUBBLES = [
 
 export function completion(stats: WrappedStats): Omit<Scene, 'slot'> {
   const pct = stats.completion ?? 0
-  // The wave's average line sits at the same percentage of the screen height.
-  const waveTop = H * (1 - pct / 100) - 19.7
-  const rise = H - waveTop
+  const surface = level(pct)
+  // The wave's average line sits 19.7 below the top of its image.
+  const waveTop = surface - 19.7
+  const below = H - waveTop
+  // With a low level the words sit in the empty space above; with a high one they go under the surface.
+  const dry = surface >= 515
   const quip = pct < 45
     ? stats.cgpa >= 2.4 ? 'And you still passed? Efficient.' : 'The videos miss you.'
     : pct < 80 ? 'More than half. Respect.' : 'You actually did the work.'
@@ -31,35 +40,19 @@ export function completion(stats: WrappedStats): Omit<Scene, 'slot'> {
   // The bars drop off the screen as bubbles and come back up with the wave.
   const tiles = fillTiles([], (i) => {
     const [x, y, r] = BUBBLES[i]
-    return { x: x - r, y: waveTop + y * depth - r + rise, w: r * 2, h: r * 2, r, c: BUBBLE }
+    return { x: x - r, y: waveTop + y * depth - r + below, w: r * 2, h: r * 2, r, c: BUBBLE }
   })
 
-  // Drawn twice: in yellow above the water, and in grape inside it, so it stays readable at any percentage.
-  const Words = ({ wet }: { wet?: boolean }) => {
-    const c = wet ? GRAPE : SUN
-    return (
-      <>
-        <T f="bagel" s={48} y={46} c={c} k="head">YOUR AVERAGE</T>
-        <div className="clip counter" style={{ left: 0, top: 122, width: 390, height: CELL }}>
-          <div className="strip reel" style={{ fontSize: 171, lineHeight: `${CELL}px`, color: c }}>
-            {Array.from({ length: pct + 1 }, (_, v) => <div key={v}>{v}%</div>)}
-          </div>
-        </div>
-        <T f="bagel" s={45} y={337} c={c} k="cc">{'COURSE\nCOMPLETION'}</T>
-        <T f="bagel" s={45} y={465} c={c} k="rate">RATE</T>
-        <T f="sans" s={20} y={547} c={wet ? GRAPE : TANGERINE} w={700} k="quip">{quip}</T>
-        <T f="familjen" s={15} y={798} c={wet ? GRAPE : TANGERINE} w={700} k="foot">
-          Based on {stats.completionCourses} {stats.completionCourses === 1 ? 'course' : 'courses'} with activity data
-        </T>
-      </>
-    )
-  }
-
   return {
-    id: 'completion', dur: 8, rest: 5.2, bg: GRAPE, fg: SUN, label: `Your average course completion rate is ${pct} percent. ${quip}`, tiles,
+    id: 'completion', dur: 9, rest: 5.6, bg: GRAPE, fg: SUN, label: `You finished ${pct} percent of your course activities. ${quip}`, tiles,
     Back: () => (
       <>
         <img src={dotGrid} alt="" style={{ left: 11, top: 38 }} />
+        <svg className="a full" width="390" height="844" style={{ left: 0, top: 0 }}>
+          <path d={`M0 ${LINE}H390`} stroke={SUN} strokeWidth={3} strokeDasharray="10 9" opacity={0.7} />
+        </svg>
+        {/* The stream that fills the card, thinning away once the level is reached. */}
+        <div className="a stream" style={{ left: 28, top: -20, width: 24, height: H + 40, borderRadius: 12, background: TANGERINE, transformOrigin: '50% 0', opacity: 0 }} />
         <div className="a sea" style={{ left: 0, top: waveTop, width: 780, height: H + 40 }}>
           <img className="slosh" src={wave} alt="" style={{ left: 0, top: 0 }} />
           <div className="a" style={{ left: 0, top: 290, width: 780, height: H, background: TANGERINE }} />
@@ -68,37 +61,56 @@ export function completion(stats: WrappedStats): Omit<Scene, 'slot'> {
     ),
     Front: () => (
       <>
-        <Words />
-        <div className="clip dive" aria-hidden style={{ left: 0, top: waveTop + 15, width: 390, height: H }}>
-          <div className="a dive-in" style={{ left: 0, top: -(waveTop + 15), width: 390, height: H }}>
-            <Words wet />
-          </div>
-        </div>
+        <T f="bagel" s={fit('Bagel Fat One', 'ACTIVITIES YOU FINISHED', 34, 352)} y={66} c={CREAM} k="head">ACTIVITIES YOU FINISHED</T>
+        <T f="anton" s={20} y={LINE - 34} x={250} c={SUN} k="full" style={{ width: 120, textAlign: 'right' }}>100%</T>
+        <T f="anton" s={dry ? 150 : 124} y={dry ? surface - 190 : surface + 22} c={dry ? SUN : GRAPE} lh={1.15} k="value">0%</T>
+        <T
+          f="bagel" s={dry ? 46 : 32} y={dry ? Math.max(196, surface - 390) : surface + 176} x={25} c={dry ? CREAM : GRAPE} lh={1.15} k="quip"
+          style={{ width: 340, textAlign: 'center', whiteSpace: 'normal' }}
+        >
+          {quip}
+        </T>
+        <T f="familjen" s={16} y={798} c={surface < 790 ? GRAPE : CREAM} w={700} k="foot">
+          Based on {stats.completionCourses} {stats.completionCourses === 1 ? 'course' : 'courses'} with activity data
+        </T>
       </>
     ),
     build({ $, tiles: bubbles, tl }) {
-      const roll = { duration: 2.6, ease: FILL }
-      tl.fromTo($('.head'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: OUT }, 0.2)
-      tl.fromTo($('.counter'), { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.25)
-      tl.fromTo($('.reel'), { y: 0 }, { y: -CELL * pct, ...roll }, 0.6)
-      ticks(tl, 0.6, 2.6, FILL, pct)
-      tl.fromTo([...$('.sea'), ...$('.dive')], { y: rise }, { y: 0, ...roll }, 0.6)
-      tl.fromTo($('.dive-in'), { y: -rise }, { y: 0, ...roll }, 0.6)
+      const sea = $('.sea')[0]
+      const value = $('.value')[0]
+      const stream = $('.stream')[0]
+      const fill = gsap.parseEase('power1.inOut')
+      const clock = { t: 0 }
+      const draw = () => {
+        const p = fill(gsap.utils.clamp(0, 1, (clock.t - POUR) / FILLING))
+        const drop = level(pct * p) - surface
+        // The surface heaves while it is being poured into, and then lies nearly still.
+        const calm = gsap.utils.clamp(0, 1, (clock.t - POUR - FILLING) / 1.2)
+        const heave = Math.sin(clock.t * 5) * (9 - 7 * calm)
+        sea.style.transform = `translateY(${drop + heave}px)`
+        value.style.translate = `0 ${drop + heave}px`
+        value.textContent = `${Math.round(pct * p)}%`
+        stream.style.opacity = clock.t > POUR - 0.2 && calm < 0.3 && pct > 0 ? '1' : '0'
+        stream.style.transform = `scaleX(${1 - gsap.utils.clamp(0, 1, (clock.t - POUR - FILLING + 0.3) / 0.6)})`
+      }
+      draw()
+      tl.to(clock, { t: 9, duration: 9, ease: 'none', onUpdate: draw }, 0)
+
+      rise(tl, $('.head'), 0.1)
+      tl.fromTo([...$('.full'), ...$('.value')], { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.4)
       tl.fromTo($('.slosh'), { x: 0 }, { x: -260, duration: 8, ease: 'none', repeat: -1 }, 0)
+      ticks(tl, POUR, FILLING, fill, Math.min(pct, 28))
+      tl.call(sfx, ['slam'], POUR + FILLING)
+      tl.fromTo($('.value'), { scale: 1.12 }, { scale: 1, duration: 0.4, ease: BACK, immediateRender: false }, POUR + FILLING)
       // Start once the last bubble has landed, so the two movements never fight.
       bubbles.forEach((el, i) => {
         const y = waveTop + BUBBLES[i][1] * depth - BUBBLES[i][2]
-        tl.fromTo(el, { y: y + rise }, { y, duration: 2, ease: FILL, immediateRender: false }, 1.2)
-        tl.to(el, { y: y - 16, duration: 1.8 + (i % 4) * 0.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 3.3)
+        tl.fromTo(el, { y: y + below }, { y, duration: 2.4, ease: 'power1.inOut', immediateRender: false }, 1.2)
+        tl.to(el, { y: y - 16, duration: 1.8 + (i % 4) * 0.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 3.7)
       })
-      tl.fromTo($('.cc'), { x: -390 }, { x: 0, duration: 0.6, ease: BACK }, 1)
-      tl.fromTo($('.rate'), { x: 390 }, { x: 0, duration: 0.6, ease: BACK }, 1.2)
-      tl.fromTo($('.counter'), { scale: 1.12 }, { scale: 1, duration: 0.4, ease: BACK, immediateRender: false }, 3.2)
-      tl.call(sfx, ['slam'], 3.2)
-      tl.fromTo($('.foot'), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 3.6)
-      tl.fromTo($('.quip'), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: BACK }, 3.8)
-      tl.call(sfx, ['pop'], 3.85)
-      tl.to($('.quip'), { keyframes: { rotation: [0, -4, 4, 0] }, duration: 0.6 }, 4.4)
+      pop(tl, $('.quip'), 4.2, 1.4)
+      tl.call(sfx, ['pop'], 4.25)
+      tl.fromTo($('.foot'), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 4.6)
     },
   }
 }

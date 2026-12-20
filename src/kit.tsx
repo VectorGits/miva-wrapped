@@ -69,6 +69,8 @@ export interface Scene {
   quiz?: boolean
   /** Time in the timeline where everything is in place: used for reduced motion and for share images. */
   rest: number
+  /** Time where the card starts leaving. A share taken after it shows the card at rest. */
+  outro?: number
   bg: string
   fg: string
   label: string
@@ -78,7 +80,7 @@ export interface Scene {
   build: (ctx: Ctx) => void
 }
 
-const FONTS = {
+export const FONTS = {
   anton: "'Anton'",
   sans: "'Instrument Sans Variable'",
   brico: "'Bricolage Grotesque Variable'",

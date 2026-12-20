@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { reelStops } from '../src/scenes/cgpa'
+import { climbPath, gap } from '../src/scenes/cgpa'
+import { shots, wallLayout } from '../src/scenes/grades'
 import { barLayout } from '../src/scenes/semesters'
 import { buildScenes } from '../src/scenes'
 import { chartPoints } from '../src/scenes/trend'
@@ -18,18 +19,42 @@ test('broken or hostile links are refused', () => {
   expect(decodeStats(link([1, 'x', 5, [], 4, [], 10, 1, 'hacker']))).toBeNull()
 })
 
-test('the CGPA reels end on the real number and never pass it on the way', () => {
-  for (const cgpa of [0.07, 1.5, 2.4, 3.99, 4.35, 4.98, 5]) {
-    const reels = reelStops(cgpa)
-    const shown = [0, 1, 2, 3, 4].map((k) => reels.map((r) => r[k] % 10)).map(([a, b, c]) => a + b / 10 + c / 100)
-    expect(shown[4]).toBeCloseTo(cgpa)
-    for (const value of shown.slice(0, 4)) expect(value).toBeLessThan(cgpa)
-    for (const r of reels) expect([...r].sort((a, b) => a - b)).toEqual(r)
+test('the CGPA climb ends on the real number and never passes it on the way', () => {
+  for (const cgpa of [0, 0.07, 1.5, 2.4, 3.99, 4.35, 4.5, 4.98, 5]) {
+    const path = climbPath(cgpa)
+    expect(path.at(-1)!.to).toBeCloseTo(cgpa)
+    path.forEach((leg, i) => {
+      expect(leg.to).toBeLessThanOrEqual(cgpa)
+      expect(leg.to).toBeGreaterThanOrEqual(path[i - 1]?.to ?? 0)
+    })
   }
+  expect([4.98, 5, 4.38, 1.2].map(gap)).toEqual(['0.02 from perfect.', 'A perfect score.', '0.12 from First Class.', '0.30 from Third Class.'])
 })
 
 test('the latest semester wins a tie', () => {
   expect(bestSemester([{ level: 100, semester: 1, gpa: 4 }, { level: 100, semester: 2, gpa: 4 }, { level: 200, semester: 1, gpa: 3 }])).toBe(1)
+})
+
+test('the grade wall has a tile for every course and stays above the bars', () => {
+  for (const total of [1, 7, 54, 300]) {
+    const { size, spots } = wallLayout(total)
+    expect(spots).toHaveLength(total)
+    for (const { x, y } of spots) {
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x + size).toBeLessThanOrEqual(390)
+      expect(y).toBeGreaterThanOrEqual(175)
+      expect(y + size).toBeLessThanOrEqual(601)
+    }
+  }
+})
+
+test('the target takes one shot per course and finishes on an A', () => {
+  for (const [a, of] of [[7, 7], [4, 7], [1, 9], [1, 1], [12, 30]]) {
+    const thrown = shots(a, of)
+    expect(thrown.filter(Boolean)).toHaveLength(of)
+    expect(thrown.filter((t) => t.hit)).toHaveLength(a)
+    expect(thrown.at(-1)!.hit).toBe(true)
+  }
 })
 
 test('degree class boundaries', () => {
@@ -101,8 +126,16 @@ test('links made before the newer cards still open', () => {
 
 test('a card without data is left out', () => {
   const ids = (stats: typeof DEMO) => buildScenes(stats).map((scene) => scene.id)
-  const newer = ['programme', 'best-course', 'toughest-course', 'trend', 'grades', 'most-as', 'degree']
+  const newer = ['start', 'best-course', 'toughest-course', 'trend', 'grades', 'most-as', 'degree']
   expect(ids(DEMO)).toEqual(expect.arrayContaining(newer))
-  const { best, toughest, grades, mostAs, units, programme, ...older } = DEMO
+  const { best, toughest, grades, mostAs, units, started, ...older } = DEMO
   expect(ids({ ...older, semesters: [] }).filter((id) => newer.includes(id))).toEqual([])
+})
+
+test('the story starts at the earliest semester that has a course', () => {
+  const semester = (start: string, status = 'COMPLETED') => ({ semester_type: 'FIRST_SEMESTER', gpa: 0, semester_start_date: start, courses: [{ course_code: 'COS 101', status }] })
+  const stats = buildStats({ programme_level_enrollment: [{ level: '200_LEVEL', semesters: [semester('2025-01-06T00:00:00'), semester('2024-09-02T00:00:00'), semester('2023-01-02T00:00:00', 'ABANDONED')] }] }, [])
+  expect(stats.started).toBe('2024-09-02')
+  expect(decodeStats(encodeStats(stats))!.started).toBe('2024-09-02')
+  expect(decodeStats(encodeStats({ ...stats, started: '2024-13-01' }))).toBeNull()
 })

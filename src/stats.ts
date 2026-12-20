@@ -24,6 +24,7 @@ export interface Programme {
 export interface WrappedStats {
   name: string
   courses: number
+  /** Every course taken, so the courses card can show each one. */
   codes: string[]
   cgpa: number
   /** Graded semesters, oldest first. */
@@ -41,6 +42,8 @@ export interface WrappedStats {
   mostAs?: { level: number; semester: 1 | 2; a: number; of: number } | null
   units?: { done: number; required: number } | null
   programme?: Programme | null
+  /** The day the first semester began, as YYYY-MM-DD. */
+  started?: string | null
 }
 
 export const PERSONAS = [
@@ -59,9 +62,12 @@ export const DEMO: WrappedStats = {
   name: '',
   courses: 54,
   codes: [
-    'COS 201', 'IFT 211', 'CSC 203', 'ENT 211', 'SEN 201', 'MTH 201',
-    'MTH 202', 'GST 212', 'INS 204', 'ICT 305', 'COS 202', 'IFT 212',
-    'GST 111', 'PHY 101', 'COS 101',
+    'COS 101', 'SEN 206', 'GST 102', 'DTS 304', 'SEN 203', 'MTH 201', 'INS 204', 'CSC 309', 'SEN 406',
+    'IFT 212', 'CSC 208', 'SEN 403', 'PHY 107', 'CSC 203', 'SEN 306', 'GST 312', 'COS 201', 'SEN 303',
+    'GST 112', 'CYB 201', 'SEN 205', 'GST 101', 'ICT 305', 'SEN 201', 'MTH 102', 'ENT 312', 'CSC 301',
+    'SEN 405', 'IFT 211', 'CSC 206', 'SEN 402', 'PHY 102', 'CSC 201', 'SEN 305', 'GST 212', 'COS 102',
+    'SEN 301', 'GST 111', 'STA 111', 'SEN 204', 'MTH 202', 'INS 401', 'CSC 401', 'MTH 101', 'ENT 211',
+    'CSC 299', 'SEN 404', 'PHY 108', 'CSC 205', 'SEN 401', 'PHY 101', 'COS 202', 'SEN 304', 'GST 211',
   ],
   cgpa: 4.98,
   semesters: [
@@ -83,6 +89,7 @@ export const DEMO: WrappedStats = {
   mostAs: { level: 200, semester: 2, a: 7, of: 7 },
   units: { done: 126, required: 160 },
   programme: { name: 'BSc Computer Science', faculty: 'School of Computing', level: 400 },
+  started: '2024-01-08',
 }
 
 export interface DegreeClass {
@@ -223,6 +230,8 @@ function courseHighlights(marks: Mark[]) {
   }
 }
 
+const DAY = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
 /** "Bachelor of Science in X" reads as "BSc X". */
 const shortProgramme = (name: string) => name.replace(/^Bachelor of Science(?: \(Hons\))? in /i, 'BSc ').slice(0, 80)
 
@@ -231,6 +240,7 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
   const graded: (SemesterStat & { start: string })[] = []
   const marks: Mark[] = []
   let reached = 0
+  let started = ''
   for (const level of dash.programme_level_enrollment ?? []) {
     for (const sem of level.semesters ?? []) {
       const at = {
@@ -243,6 +253,8 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
         const code = cleanCode(c.course_code)
         codes.add(code)
         reached = Math.max(reached, at.level)
+        const day = at.start.slice(0, 10)
+        if (DAY.test(day) && (!started || day < started)) started = day
         // Only finished courses: a result that is still awaited must not show up early.
         if (c.status !== 'COMPLETED' || typeof c.score !== 'number' || !c.symbol) continue
         marks.push({ ...at, code: code.slice(0, 12), name: (c.course_name ?? '').trim().slice(0, 80), score: Math.round(c.score), symbol: c.symbol })
@@ -265,6 +277,7 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
     programme: programmeName && reached
       ? { name: shortProgramme(programmeName), faculty: (dash.student?.faculty ?? '').trim().slice(0, 80), level: reached }
       : null,
+    started: started || null,
     name: (dash.student?.full_name ?? '').trim().split(/\s+/)[0] ?? '',
     courses: codes.size,
     codes: [...codes],
@@ -279,6 +292,9 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
 // ---------- Share links ----------
 // The stats live in the URL fragment, which browsers never send to a server.
 
+/** Well above a whole degree, and still a link of a sensible length. */
+const MAX_CODES = 120
+
 export function encodeStats(s: WrappedStats): string {
   const mark = (m?: CourseMark | null) => (m ? [m.code, m.name, m.score, m.symbol, m.level, m.semester] : null)
   const extras = [
@@ -288,9 +304,10 @@ export function encodeStats(s: WrappedStats): string {
     s.mostAs ? [s.mostAs.level, s.mostAs.semester, s.mostAs.a, s.mostAs.of] : null,
     s.units ? [s.units.done, s.units.required] : null,
     s.programme ? [s.programme.name, s.programme.faculty, s.programme.level] : null,
+    s.started ?? null,
   ]
   const compact = [
-    2, s.name, s.courses, s.codes.slice(0, 18), s.cgpa,
+    2, s.name, s.courses, s.codes.slice(0, MAX_CODES), s.cgpa,
     s.semesters.map((x) => [x.level, x.semester, x.gpa]),
     s.completion, s.completionCourses, s.persona, extras,
   ]
@@ -308,7 +325,7 @@ function decodeExtras(raw: any): Partial<WrappedStats> {
   const must = (ok: boolean) => {
     if (!ok) throw new Error('bad link')
   }
-  const [best, toughest, grades, mostAs, units, programme] = raw
+  const [best, toughest, grades, mostAs, units, programme, started = null] = raw
   const mark = (m: any): CourseMark | null => {
     if (m === null) return null
     const [code, name, score, symbol, level, semester] = m
@@ -319,6 +336,7 @@ function decodeExtras(raw: any): Partial<WrappedStats> {
   if (mostAs !== null) must(term(mostAs[0], mostAs[1]) && num(mostAs[2], 1, 30) && num(mostAs[3], mostAs[2], 30))
   if (units !== null) must(num(units[1], 1, 999) && num(units[0], 0, units[1]))
   if (programme !== null) must(str(programme[0], 80) && str(programme[1], 80) && LEVELS.includes(programme[2]))
+  if (started !== null) must(str(started, 10) && DAY.test(started))
   return {
     best: mark(best),
     toughest: mark(toughest),
@@ -326,6 +344,7 @@ function decodeExtras(raw: any): Partial<WrappedStats> {
     mostAs: mostAs && { level: mostAs[0], semester: mostAs[1], a: mostAs[2], of: mostAs[3] },
     units: units && { done: units[0], required: units[1] },
     programme: programme && { name: programme[0], faculty: programme[1], level: programme[2] },
+    started,
   }
 }
 
@@ -337,7 +356,7 @@ export function decodeStats(text: string): WrappedStats | null {
     const [v, name, courses, codes, cgpa, semesters, completion, completionCourses, persona, extras] = raw
     if ((v !== 1 && v !== 2) || typeof name !== 'string' || name.length > 40) return null
     if (!Number.isInteger(courses) || !num(courses, 0, 999) || !num(cgpa, 0, 5)) return null
-    if (!Array.isArray(codes) || codes.length > 18 || codes.some((c) => typeof c !== 'string' || c.length > 12)) return null
+    if (!Array.isArray(codes) || codes.length > MAX_CODES || codes.some((c) => typeof c !== 'string' || c.length > 12)) return null
     if (!Array.isArray(semesters) || semesters.length > 10) return null
     if (semesters.some((x) => !term(x[0], x[1]) || !num(x[2], 0, 5))) return null
     if (completion !== null && (!Number.isInteger(completion) || !num(completion, 0, 100))) return null

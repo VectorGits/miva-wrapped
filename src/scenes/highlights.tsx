@@ -1,87 +1,143 @@
 import asterisks from '../assets/asterisks.svg'
 import zigzags from '../assets/zigzags.svg'
-import { T, Texture, dot, fillTiles, fit, pop, rise, type Scene } from '../kit'
+import { T, Texture, dot, fillTiles, fit, rise, type Ctx, type Scene } from '../kit'
 import { sfx } from '../sound'
 import { ordinal, type CourseMark } from '../stats'
+import { INK, Stroke, Writing } from './pen'
 
 const FOREST = '#0A2614'
 const LIME = '#D4F53C'
-const CREAM = '#FFF5E1'
 const MIDNIGHT = '#1F1147'
 const LAVENDER = '#C9B8FF'
-const TANGERINE = '#F26B2C'
-const TRACK = '#2C1B60'
+const PAPER = '#FBF6E9'
+const TYPE = '#1C1C28'
+
+/** The sheet of paper. It is one tile, so it can fly in from the card before. */
+const SHEET = { x: 24, y: 100, w: 342, h: 660 }
+const sheetTiles = (rot: number) => fillTiles([{ ...SHEET, c: PAPER, r: 6, rot }], (i) => dot(20 + i * 19, 430, PAPER))
+
+/** Creases across a sheet that has been screwed up and flattened out again: shaded facets and their folds. */
+const FACETS: [string, string][] = [
+  ['24,100 150,100 96,232', 'rgb(0 0 0 / 0.07)'], ['150,100 366,100 262,196', 'rgb(0 0 0 / 0.03)'],
+  ['96,232 262,196 190,356', 'rgb(0 0 0 / 0.09)'], ['262,196 366,100 366,318', 'rgb(0 0 0 / 0.11)'],
+  ['24,100 96,232 24,372', 'rgb(0 0 0 / 0.02)'], ['24,372 96,232 190,356', 'rgb(0 0 0 / 0.05)'],
+  ['190,356 366,318 292,492', 'rgb(0 0 0 / 0.04)'], ['24,372 190,356 108,536', 'rgb(0 0 0 / 0.1)'],
+  ['108,536 292,492 208,640', 'rgb(0 0 0 / 0.08)'], ['292,492 366,318 366,608', 'rgb(0 0 0 / 0.02)'],
+  ['24,372 108,536 24,652', 'rgb(0 0 0 / 0.04)'], ['108,536 208,640 90,760', 'rgb(0 0 0 / 0.03)'],
+  ['208,640 366,608 276,760', 'rgb(0 0 0 / 0.1)'], ['24,652 108,536 90,760', 'rgb(0 0 0 / 0.09)'],
+]
+
+/** What is printed and written on the sheet, turned to match it. */
+function Script({ m, score, crumpled, rot, children }: { m: CourseMark; score: number; crumpled?: boolean; rot: number; children: React.ReactNode }) {
+  return (
+    <div className="a paper" style={{ left: 0, top: 0, width: 390, height: 844, transformOrigin: `195px ${SHEET.y + SHEET.h / 2}px`, transform: `rotate(${rot}deg)` }}>
+      <svg className="a printed" width="390" height="844" style={{ left: 0, top: 0 }}>
+        {Array.from({ length: 14 }, (_, i) => (
+          <line key={i} x1={SHEET.x} x2={SHEET.x + SHEET.w} y1={276 + i * 34} y2={276 + i * 34} stroke="#B9D3EA" strokeWidth={1.2} />
+        ))}
+        <line x1={60} x2={60} y1={SHEET.y} y2={SHEET.y + SHEET.h} stroke="#EE9C96" strokeWidth={1.5} />
+      </svg>
+      <T f="anton" s={fit('Anton', m.code, 62, 278)} y={122} x={74} c={TYPE} k="code">{m.code}</T>
+      <T f="sans" s={fit('Instrument Sans Variable', m.name, 18, 266)} y={214} x={74} c={TYPE} w={700} k="name">{m.name}</T>
+      <T f="sans" s={14} y={242} x={74} c="#6B6B78" w={600} k="term">{m.level}L, {ordinal(m.semester)} semester</T>
+      <svg className="a" width="390" height="844" style={{ left: 0, top: 0 }}>
+        <Writing text={String(score)} x={198} y={320} height={170} pen={13} k="score-ink" />
+        <Writing text="/100" x={240} y={528} height={54} pen={5} k="of-ink" />
+        {children}
+      </svg>
+      {crumpled && (
+        <svg className="a" width="390" height="844" style={{ left: 0, top: 0 }}>
+          {FACETS.map(([points, fill], i) => (
+            <polygon key={i} points={points} fill={fill} stroke="rgb(255 255 255 / 0.45)" strokeWidth={1} />
+          ))}
+        </svg>
+      )}
+      <div
+        className="a grade"
+        style={{
+          left: 264, top: 664, width: 82, height: 82, border: `6px solid ${INK}`, borderRadius: 14, color: INK,
+          fontFamily: 'Anton', fontSize: 52, lineHeight: '68px', textAlign: 'center',
+        }}
+      >
+        {m.symbol}
+      </div>
+    </div>
+  )
+}
+
+/** Writes the strokes matching a selector one after another, spread over `length` seconds. */
+function write({ $, tl }: Ctx, selector: string, at: number, length: number) {
+  const strokes = $(selector)
+  const each = length / Math.max(1, strokes.length)
+  strokes.forEach((stroke, i) => {
+    tl.to(stroke, { strokeDashoffset: 0, duration: each, ease: 'power1.inOut' }, at + i * each)
+    tl.call(sfx, ['tick'], at + i * each)
+  })
+}
+
+/** The paper arrives, the course is read out, and the score is written on. */
+function open(ctx: Ctx) {
+  const { $, tl } = ctx
+  rise(tl, $('.head'), 0.1)
+  tl.fromTo($('.printed'), { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.85)
+  rise(tl, $('.code'), 1, { x: -40 })
+  rise(tl, $('.name'), 1.15, { x: -40 })
+  rise(tl, $('.term'), 1.3, { x: -40 })
+  write(ctx, '.score-ink', 1.8, 1)
+  write(ctx, '.of-ink', 2.9, 0.5)
+}
+
+/** The grade comes down like a rubber stamp and jolts the page. */
+function stamp({ $, tiles: [sheet], tl }: Ctx, at: number) {
+  tl.fromTo($('.grade'), { opacity: 0, scale: 3.2, rotation: -30 }, { opacity: 0.92, scale: 1, rotation: -12, duration: 0.22, ease: 'power3.in' }, at)
+  tl.call(sfx, ['slam'], at + 0.2)
+  tl.to([sheet, ...$('.paper')], { x: '+=8', duration: 0.05, ease: 'none', yoyo: true, repeat: 3 }, at + 0.22)
+}
 
 export function bestCourse(m: CourseMark): Omit<Scene, 'slot'> {
-  const quip = m.symbol === 'A' ? 'Nailed it.' : m.symbol === 'B' ? 'Nicely done.' : 'Your top mark.'
-  const tiles = fillTiles(
-    [{ x: 24, y: 544, w: 342, h: 190, c: LIME, r: 28 }, { x: 270, y: 572, w: 76, h: 76, c: FOREST, r: 38 }],
-    (i) => dot(20 + i * 19, 620, LIME),
-  )
-
   return {
-    id: 'best-course', dur: 8, rest: 4, bg: FOREST, fg: LIME, tiles,
+    id: 'best-course', dur: 8, rest: 5.6, bg: FOREST, fg: LIME, tiles: sheetTiles(1.2),
     label: `Your best course was ${m.code}, ${m.name}, with ${m.score} out of 100.`,
     Back: () => <Texture src={asterisks} />,
     Front: () => (
       <>
         <T f="sans" s={20} y={52} c={LIME} w={700} k="head">YOUR BEST COURSE</T>
-        <T f="bagel" s={fit('Bagel Fat One', String(m.score), 230, 350)} y={86} c={LIME} lh="280px" k="score">{m.score}</T>
-        <T f="sans" s={20} y={372} c={CREAM} w={700} k="out">out of 100</T>
-        <T f="anton" s={fit('Anton', m.code, 68, 206)} y={444} x={48} c={FOREST} k="on-card">{m.code}</T>
-        <T f="sans" s={fit('Instrument Sans Variable', m.name, 20, 290)} y={556} x={48} c={FOREST} w={700} k="on-card">{m.name}</T>
-        <T f="anton" s={46} y={457} x={270} c={LIME} k="grade" style={{ width: 76, textAlign: 'center' }}>{m.symbol}</T>
-        <T f="shrik" s={46} y={646} c={LIME} k="quip">{quip}</T>
-        <T f="sans" s={18} y={726} c={CREAM} w={700} k="when">Taken in {m.level}L, {ordinal(m.semester)} semester</T>
+        <Script m={m} score={m.score} rot={1.2}>
+          {/* A ring round the score that overshoots where it started, then two lines under it. */}
+          <Stroke d="M256 300C150 262 52 318 56 408C60 500 176 530 262 508C350 484 364 372 300 318C270 292 222 284 180 292" width={6} k="ring-ink" />
+          <Stroke d="M178 594C220 588 262 592 306 584" width={5} k="line-ink" />
+          <Stroke d="M188 608C226 602 264 606 300 600" width={5} k="line-ink" />
+        </Script>
       </>
     ),
-    build({ $, tiles: [card, badge], tl }) {
-      rise(tl, $('.head'), 0.1)
-      pop(tl, $('.score'), 0.4, 1.7)
-      tl.call(sfx, ['slam'], 0.55)
-      rise(tl, $('.out'), 1.1)
-      // The card and its badge wait low after the morph, then rise into place with their text.
-      tl.to(card, { y: 424, duration: 0.6, ease: 'out' }, 1.5)
-      tl.to(badge, { y: 452, duration: 0.6, ease: 'out' }, 1.5)
-      rise(tl, $('.on-card'), 1.5, { y: 120 }, 0.6)
-      tl.fromTo($('.grade'), { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back' }, 2.1)
-      tl.call(sfx, ['pop'], 2.15)
-      pop(tl, $('.quip'), 2.7)
-      tl.call(sfx, ['happy'], 2.7)
-      rise(tl, $('.when'), 3.3)
+    build(ctx) {
+      open(ctx)
+      write(ctx, '.ring-ink', 3.5, 0.7)
+      write(ctx, '.line-ink', 4.25, 0.45)
+      stamp(ctx, 4.9)
     },
   }
 }
 
 export function toughestCourse(m: CourseMark): Omit<Scene, 'slot'> {
-  const fill = Math.max(20, (326 * m.score) / 100)
-  const tiles = fillTiles(
-    [{ x: 32, y: 648, w: 326, h: 20, c: TRACK, r: 10 }, { x: 32, y: 648, w: 20, h: 20, c: TANGERINE, r: 10 }],
-    (i) => dot(20 + i * 19, 658, TRACK),
-  )
-
   return {
-    id: 'toughest-course', dur: 8, rest: 4.6, bg: MIDNIGHT, fg: LAVENDER, tiles,
-    label: `The one that fought back: ${m.code}, ${m.name}, ${m.score} out of 100. But you got through it.`,
+    id: 'toughest-course', dur: 8.5, rest: 6.2, bg: MIDNIGHT, fg: LAVENDER, tiles: sheetTiles(-2.6),
+    label: `The one that fought back: ${m.code}, ${m.name}, ${m.score} out of 100. But you passed.`,
     Back: () => <Texture src={zigzags} />,
     Front: () => (
       <>
-        <T f="brico" s={40} y={52} c={LAVENDER} w={800} lh="46px" k="head" style={{ fontVariationSettings: '"opsz" 14' }}>{'THE ONE THAT\nFOUGHT BACK'}</T>
-        <T f="anton" s={fit('Anton', m.code, 104, 358)} y={176} c={CREAM} k="code">{m.code}</T>
-        <T f="sans" s={fit('Instrument Sans Variable', m.name, 18, 358)} y={338} c={LAVENDER} w={700} k="name">{m.name}</T>
-        <T f="anton" s={200} y={376} c={TANGERINE} k="score">{m.score}</T>
-        <T f="shrik" s={30} y={700} c={CREAM} k="quip">But you got through it.</T>
+        <T f="sans" s={20} y={52} c={LAVENDER} w={700} k="head">THE ONE THAT FOUGHT BACK</T>
+        <Script m={m} score={m.score} rot={-2.6} crumpled>
+          <Writing text="but you passed" x={198} y={594} height={55} pen={4.5} k="note-ink" />
+          <Stroke d="M62 672C120 664 170 670 236 658" width={5} k="line-ink" />
+        </Script>
       </>
     ),
-    build({ $, tiles: [, bar], tl }) {
-      rise(tl, $('.head'), 0.1)
-      rise(tl, $('.code'), 0.6, { x: -80 }, 0.5)
-      rise(tl, $('.name'), 1.1)
-      rise(tl, $('.score'), 1.8, { y: 60 }, 1)
-      tl.to(bar, { width: fill, duration: 1.4, ease: 'io' }, 1.8)
-      tl.call(sfx, ['slam'], 2.2)
-      rise(tl, $('.quip'), 3.5)
-      tl.call(sfx, ['pop'], 3.55)
+    build(ctx) {
+      open(ctx)
+      write(ctx, '.note-ink', 3.6, 1.6)
+      write(ctx, '.line-ink', 5.25, 0.25)
+      stamp(ctx, 5.7)
     },
   }
 }

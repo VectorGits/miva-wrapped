@@ -8,9 +8,9 @@ import { breakdown, mostAs } from './grades'
 import { bestCourse, toughestCourse } from './highlights'
 import { intro } from './intro'
 import { persona } from './persona'
-import { programme } from './programme'
 import { guessCard, reveal } from './semesters'
 import { stand } from './stand'
+import { start } from './start'
 import { summary } from './summary'
 import { trend } from './trend'
 
@@ -22,7 +22,7 @@ export function buildScenes(stats: WrappedStats): Scene[] {
     const cards = group.filter((card) => card !== false)
     if (cards.length) slots.push(cards)
   }
-  add(!!stats.programme && programme(stats.programme))
+  add(!!stats.started && start(stats, stats.started))
   add(courses(stats))
   add(!!stats.best && bestCourse(stats.best), !!stats.toughest && toughestCourse(stats.toughest))
   if (stats.cgpa > 0) add(stand), add(cgpa(stats))
