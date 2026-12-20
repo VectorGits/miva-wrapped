@@ -52,11 +52,13 @@ export function summary(stats: WrappedStats): Omit<Scene, 'slot'> {
 
   const bestIndex = hasBest ? bestSemester(stats.semesters) : 0
   const top = stats.semesters[bestIndex]
+  const tied = stats.semesters.filter((s) => s.gpa === top?.gpa).length
+  const next = PERSONAS.find((p) => p.id === stats.runnerUp)
   const barW = best ? (best.w - 32 - 4 * (stats.semesters.length - 1)) / stats.semesters.length : 0
 
   return {
     id: 'summary', dur: 10, rest: 3.8, bg: BG, fg: PINK,
-    label: `Your Miva Wrapped: ${stats.courses} courses${graded ? `, CGPA ${stats.cgpa.toFixed(2)}, ${cls.label.toLowerCase()}` : ''}, persona ${me.name}.`,
+    label: `Your Miva Wrapped: ${stats.courses} courses${graded ? `, CGPA ${stats.cgpa.toFixed(2)}, ${cls.label.toLowerCase()}` : ''}, persona ${me.name}${next ? `, runner-up ${next.name}` : ''}.`,
     tiles: fillTiles([], (i) => dot(40 + i * 17, 60, PINK)),
     Front: ({ share, copyLink, restart }) => {
       const stop = { onPointerDown: (e: PointerEvent) => e.stopPropagation() }
@@ -101,21 +103,21 @@ export function summary(stats: WrappedStats): Omit<Scene, 'slot'> {
               <T f="sans" s={14} y={14} x={16} c="#84B3CE" w={700}>Best semester</T>
               {stats.semesters.map((s, i) => {
                 const h = Math.max(5, (s.gpa / 5) * 70)
-                return <div key={i} className="a column" style={{ left: 16 + i * (barW + 4), top: 122 - h, width: barW, height: h, borderRadius: 3, background: i === bestIndex ? '#F5EEDD' : '#84B3CE', transformOrigin: '50% 100%' }} />
+                return <div key={i} className="a column" style={{ left: 16 + i * (barW + 4), top: 122 - h, width: barW, height: h, borderRadius: 3, background: s.gpa === top.gpa ? '#F5EEDD' : '#84B3CE', transformOrigin: '50% 100%' }} />
               })}
-              <T f="sans" s={14} y={137} x={16} c="inherit" w={700}>{top.level}L, {ordinal(top.semester)} semester</T>
+              <T f="sans" s={14} y={137} x={16} c="inherit" w={700}>{tied > 1 ? `${top.gpa.toFixed(2)}, ${tied} times` : `${top.level}L, ${ordinal(top.semester)} semester`}</T>
             </In>
           )}
           {done && (
             <In box={done} bg="#6A35A0" c="#F5D21F">
-              <div className="t" style={{ left: 16, top: 2, font: "72px/1.2 'Anton'" }}><Count to={stats.completion!} suffix="%" /></div>
+              <div className="t" style={{ left: 16, top: 2, font: `${fit('Anton', `${stats.completion}%`, 72, done.w - 32)}px/1.2 'Anton'` }}><Count to={stats.completion!} suffix="%" /></div>
               <T f="sans" s={14} y={84} x={16} c="inherit" w={700}>course completion</T>
               <div className="a" style={{ left: 16, top: 120, width: done.w - 32, height: 30, borderRadius: 6, boxShadow: 'inset 0 0 0 2px #F26B2C' }} />
               <div className="a gauge" style={{ left: 16, top: 120, width: Math.max(12, ((done.w - 32) * stats.completion!) / 100), height: 30, borderRadius: 6, background: '#F26B2C', transformOrigin: '0 50%' }} />
             </In>
           )}
           <In box={who} bg={me.bg} c={me.fg}>
-            <T f="sans" s={14} y={14} x={16} c="inherit" w={700}>Academic persona</T>
+            <T f="sans" s={14} y={14} x={16} c="inherit" w={700}>{next ? `Persona · runner-up ${next.name}` : 'Academic persona'}</T>
             <T f="alegreya" s={fit('Alegreya Sans', me.name, 68, 236)} y={30} x={14} c="inherit" w={900} lh="84px">{me.name}</T>
             <div className="a emblem" style={{ left: 260, top: 20, width: 82, height: 82, borderRadius: '50%', background: me.fg, color: me.bg, display: 'grid', placeItems: 'center' }}>
               <svg viewBox="0 0 100 100" width="54" height="54" fill="currentColor" style={{ position: 'static' }}>{EMBLEMS[me.id]}</svg>

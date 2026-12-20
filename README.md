@@ -12,10 +12,16 @@ Vite, React and GSAP. Fixed 390 x 844 stage, scaled to the window.
 
 | URL | Shows |
 | --- | --- |
-| `/` | the sample student from Figma |
+| `/` | sign-in, then your own story (or the sample) |
 | `/?data=me` | `local/me.json` (dev server only, never bundled) |
 | `/#s=...` | a shared link; the stats are in the link itself |
 | `/?card=3&still` | one card, frozen in its final state, for comparing with Figma |
+
+## Signing in
+
+`src/miva.ts` calls Miva's student API (`sis-be.miva.university`) from the browser: sign in, then read the dashboard.
+There is no server of our own, and nothing is saved. Course completion is not in that API, so it is read from the
+course site's mobile app service (`lms.miva.university`); if that fails, the completion card is left out.
 
 To fill `local/me.json` from a MivaX dump folder: `npm run stats -- ../scripts/dump-out`.
 `local/` is ignored by git because it holds real student records.

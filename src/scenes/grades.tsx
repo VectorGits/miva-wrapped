@@ -178,8 +178,10 @@ export function mostAs(best: NonNullable<WrappedStats['mostAs']>): Omit<Scene, '
   const thrown = shots(best.a, best.of)
   const size = Math.min(38, Math.max(18, 110 / Math.sqrt(Math.max(1, best.a))))
   const sweep = best.a === best.of && best.of > 1
-  const note = sweep ? 'A clean sweep.' : best.a * 2 > best.of ? 'More A’s than not.' : 'Your A-est semester.'
+  const note = sweep ? 'MustAAAAAAArd' : best.a * 2 > best.of ? 'More A’s than not.' : 'Your A-est semester.'
   const when = `${best.level}L · ${ordinal(best.semester)} semester`
+  const sweeps = best.sweeps ?? 0
+  const others = sweep && sweeps > 1 ? `One of ${sweeps} straight-A semesters.` : ''
   const tiles = fillTiles([], (i) => dot(20 + i * 19, 560, CREAM))
 
   /** Each shot's landing. The last one hangs for a moment before it is thrown, and flies more slowly. */
@@ -190,7 +192,7 @@ export function mostAs(best: NonNullable<WrappedStats['mostAs']>): Omit<Scene, '
 
   return {
     id: 'most-as', dur: land + 4, rest: land + 2, bg: RED, fg: CREAM, tiles,
-    label: `Your sharpest semester: ${best.level}L, ${ordinal(best.semester)} semester, ${best.a} ${best.a === 1 ? 'A' : 'A’s'} from ${best.of} ${best.of === 1 ? 'course' : 'courses'}. ${note}`,
+    label: `Your sharpest semester: ${best.level}L, ${ordinal(best.semester)} semester, ${best.a} ${best.a === 1 ? 'A' : 'A’s'} from ${best.of} ${best.of === 1 ? 'course' : 'courses'}. ${note} ${others}`,
     Back: () => <Texture src={letterA} />,
     Front: () => (
       <>
@@ -213,6 +215,7 @@ export function mostAs(best: NonNullable<WrappedStats['mostAs']>): Omit<Scene, '
         </div>
         <T f="anton" s={38} y={638} c={INK} k="sem">{when.toUpperCase()}</T>
         <T f="bagel" s={30} y={708} c={CREAM} k="note">{note}</T>
+        {others && <T f="sans" s={17} y={756} c={CREAM} w={700} k="others">{others}</T>}
       </>
     ),
     build({ $, tl }) {
@@ -242,6 +245,7 @@ export function mostAs(best: NonNullable<WrappedStats['mostAs']>): Omit<Scene, '
       tl.call(sfx, [sweep ? 'happy' : 'pop'], land + 0.3)
       rise(tl, $('.sem'), land + 0.5)
       pop(tl, $('.note'), land + 1, 1.4)
+      if (others) rise(tl, $('.others'), land + 1.4)
     },
   }
 }

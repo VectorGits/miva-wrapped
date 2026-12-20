@@ -22,33 +22,44 @@ const CLASSES = [
   { from: 3.5, name: '2ND CLASS\nUPPER', next: 'a 2:1' },
   { from: 4.5, name: 'FIRST\nCLASS', next: 'First Class' },
 ]
-/** One stretch of the climb: the marker glides to `to` between the two times, from rest to rest. */
+/** One stretch of the climb: the marker runs to `to` between the two times. */
 export interface Leg {
   start: number
   end: number
   to: number
   /** The class line this stretch arrives at. */
   reaches?: number
+  /** How far along this stretch it is, 0 to 1, at the time 0 to 1. */
+  ease: (p: number) => number
 }
 
-/** The shape of every stretch: a smooth S-curve, easing away from one stop and into the next. */
-const GLIDE = 'power2.inOut'
+/** How fast it is still going as it passes a class line, in grade points a second. */
+const CRUISE = 0.4
 
-/** The climb: one glide to each class line, a breath there, and a last one to the real number. */
+/**
+ * The climb, without a stop on the way: it speeds up between class lines, slows to pass each one, and speeds up
+ * again. It only comes to rest on the real number.
+ */
 export function climbPath(cgpa: number): Leg[] {
-  const legs: Leg[] = []
+  const stops: number[] = CLASSES.slice(1).map((c) => c.from).filter((from) => from <= cgpa)
+  if (cgpa > (stops.at(-1) ?? 0) || !stops.length) stops.push(cgpa)
   let t = 0.9
   let at = 0
-  const go = (to: number, reaches?: number) => {
-    // Longer stretches take longer, though not in proportion: they also move faster.
-    const length = 0.6 + 0.5 * (to - at)
-    legs.push({ start: t, end: t + length, to, reaches })
-    t += length + 0.2
+  return stops.map((to, i) => {
+    const distance = to - at
+    const from = i ? CRUISE : 0
+    const into = i < stops.length - 1 ? CRUISE : 0
+    // A very short last stretch has to be quick, or the marker would have to back up to arrive at rest.
+    const length = Math.max(0.05, Math.min(0.5 + 0.4 * distance, from ? (2 * distance) / from : Infinity))
+    // A cubic with the speed given at both ends.
+    const m0 = distance ? (from * length) / distance : 0
+    const m1 = distance ? (into * length) / distance : 0
+    const ease = (p: number) => (p ** 3 - 2 * p * p + p) * m0 + (3 * p * p - 2 * p ** 3) + (p ** 3 - p * p) * m1
+    const leg = { start: t, end: t + length, to, reaches: CLASSES.some((c) => c.from === to && to > 0) ? to : undefined, ease }
+    t += length
     at = to
-  }
-  for (const { from } of CLASSES.slice(1)) if (from <= cgpa) go(from, from)
-  if (cgpa > at || !legs.length) go(cgpa)
-  return legs
+    return leg
+  })
 }
 
 /** What is left to aim for. */
@@ -142,14 +153,13 @@ export function cgpa(stats: WrappedStats): Omit<Scene, 'slot'> {
       const names = $('.name')
       const zones = $('.zone')
       const flag = $('.flag')[0]
-      const glide = gsap.parseEase(GLIDE)
       const clock = { t: 0 }
       const draw = () => {
         let shown = 0
         let from = 0
         for (let i = 0; i < legs.length && clock.t > legs[i].start; i++) {
           const leg = legs[i]
-          shown = from + (leg.to - from) * glide(Math.min(1, (clock.t - leg.start) / (leg.end - leg.start)))
+          shown = from + (leg.to - from) * leg.ease(Math.min(1, (clock.t - leg.start) / (leg.end - leg.start)))
           from = leg.to
         }
         const offset = POINTER - along(shown)
@@ -194,7 +204,7 @@ export function cgpa(stats: WrappedStats): Omit<Scene, 'slot'> {
       tl.fromTo($('.marker'), { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.45, ease: OUT }, 0.4)
       legs.forEach((leg, i) => {
         const climbed = leg.to - (legs[i - 1]?.to ?? 0)
-        ticks(tl, leg.start, leg.end - leg.start, glide, Math.round(climbed * 6))
+        ticks(tl, leg.start, leg.end - leg.start, leg.ease, Math.round(climbed * 6))
         if (leg.reaches === undefined) return
         // Reaching a class line: a thud, and the flag kicks.
         tl.call(sfx, ['slam'], leg.end)

@@ -9,21 +9,24 @@ import '@fontsource-variable/instrument-sans/index.css'
 import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import './style.css'
 import { createRoot } from 'react-dom/client'
-import { Story } from './Story'
-import { DEMO, decodeStats, type WrappedStats } from './stats'
+import { App, type Loaded } from './App'
+import { DEMO, decodeStats } from './stats'
 
-async function load(): Promise<{ stats: WrappedStats; notice: string | null }> {
+/** What to play at once, or null to ask the student to sign in. */
+async function load(): Promise<Loaded | null> {
   const link = /^#s=(.+)$/.exec(location.hash)
   if (link) {
     const stats = decodeStats(link[1])
     return stats ? { stats, notice: null } : { stats: DEMO, notice: 'That link is broken. Showing a sample.' }
   }
   // Real student data is only ever read by the dev server, never bundled.
-  if (import.meta.env.DEV && new URLSearchParams(location.search).get('data') === 'me') {
+  const params = new URLSearchParams(location.search)
+  if (import.meta.env.DEV && params.get('data') === 'me') {
     const res = await fetch('/local/me.json')
     if (res.ok) return { stats: await res.json(), notice: null }
   }
-  return { stats: DEMO, notice: null }
+  // ?card and ?still are for checking cards against the design, with the sample student.
+  return params.has('card') || params.has('still') ? { stats: DEMO, notice: null } : null
 }
 
 // Cards measure their text while building, so the fonts have to be there first.
@@ -35,5 +38,5 @@ const giveUp = new Promise((done) => setTimeout(done, 4000))
 
 void Promise.all([load(), Promise.race([fonts, giveUp])]).then(([data]) => {
   addEventListener('hashchange', () => location.reload())
-  createRoot(document.getElementById('root')!).render(<Story {...data} />)
+  createRoot(document.getElementById('root')!).render(<App initial={data} />)
 })
