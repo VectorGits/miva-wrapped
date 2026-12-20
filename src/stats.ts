@@ -33,17 +33,31 @@ export interface WrappedStats {
   completion: number | null
   completionCourses: number
   persona: PersonaId
+  /** The persona the student is closest to after their own. */
+  runnerUp?: PersonaId | null
+  /** Counts that some personas are earned with. */
+  traits?: Traits
   // Optional: older links and local/me.json files do not have these. A missing one leaves its card out.
   best?: CourseMark | null
   /** The lowest score that was still a pass. */
   toughest?: CourseMark | null
   /** How many finished courses got each letter, A first. */
   grades?: { symbol: string; count: number }[]
-  mostAs?: { level: number; semester: 1 | 2; a: number; of: number } | null
+  /** The semester with most A's; `sweeps` is how many semesters were all A's. */
+  mostAs?: { level: number; semester: 1 | 2; a: number; of: number; sweeps?: number } | null
   units?: { done: number; required: number } | null
   programme?: Programme | null
   /** The day the first semester began, as YYYY-MM-DD. */
   started?: string | null
+}
+
+export interface Traits {
+  /** Scores of 90 and above. */
+  nineties: number
+  /** Scores on a grade line or one above it. */
+  onTheLine: number
+  /** The subject with the most courses among those where every mark is an A. */
+  specialist: { subject: string; count: number } | null
 }
 
 export const PERSONAS = [
@@ -54,6 +68,12 @@ export const PERSONAS = [
   { id: 'comeback', name: 'Comeback', bg: '#A5D98A', fg: '#2E8F3A', tagline: 'Down, but never out.' },
   { id: 'explorer', name: 'Explorer', bg: '#BCCB00', fg: '#268237', tagline: 'A bit of everything.' },
   { id: 'sprinter', name: 'Sprinter', bg: '#FF5A00', fg: '#FFA030', tagline: 'Full load. Full speed.' },
+  { id: 'rocket', name: 'Rocket', bg: '#2B1B6B', fg: '#8F7BFF', tagline: 'Only way is up.' },
+  { id: 'steady', name: 'Steady Hand', bg: '#0F6E6E', fg: '#7ADFCB', tagline: 'Never a wobble.' },
+  { id: 'rollercoaster', name: 'Rollercoaster', bg: '#7A1FA2', fg: '#E7A6FF', tagline: 'Never a dull semester.' },
+  { id: 'perfectionist', name: 'Perfectionist', bg: '#111111', fg: '#D9B44A', tagline: 'Good isn’t enough.' },
+  { id: 'clutch', name: 'Clutch', bg: '#0B7A3B', fg: '#B8F2C9', tagline: 'Just in time, every time.' },
+  { id: 'specialist', name: 'Specialist', bg: '#8A3B12', fg: '#FFB37A', tagline: 'You found your thing.' },
 ] as const
 export type PersonaId = (typeof PERSONAS)[number]['id']
 
@@ -83,10 +103,12 @@ export const DEMO: WrappedStats = {
   completion: 28,
   completionCourses: 16,
   persona: 'maverick',
+  runnerUp: 'scholar',
+  traits: { nineties: 3, onTheLine: 4, specialist: null },
   best: { code: 'COS 201', name: 'Computer Programming I', score: 97, symbol: 'A', level: 200, semester: 1 },
   toughest: { code: 'MTH 202', name: 'Elementary Differential Equations', score: 52, symbol: 'C', level: 200, semester: 2 },
   grades: [{ symbol: 'A', count: 38 }, { symbol: 'B', count: 13 }, { symbol: 'C', count: 3 }],
-  mostAs: { level: 200, semester: 2, a: 7, of: 7 },
+  mostAs: { level: 200, semester: 2, a: 7, of: 7, sweeps: 1 },
   units: { done: 126, required: 160 },
   programme: { name: 'BSc Computer Science', faculty: 'School of Computing', level: 400 },
   started: '2024-01-08',
@@ -150,6 +172,7 @@ interface ApiSemester {
   semester_type: string
   gpa: number
   semester_start_date?: string | null
+  total_credit_unit?: number
   courses?: ApiCourse[]
 }
 export interface ApiDashboard {
@@ -180,18 +203,63 @@ export function averageCompletion(rows: ApiProgress[]): { pct: number; used: num
   return { pct: Math.round((100 * ratios.reduce((a, b) => a + b, 0)) / ratios.length), used: ratios.length }
 }
 
-export function pickPersona(s: Omit<WrappedStats, 'persona'>): PersonaId {
+/** Grade lines: a score here, or one above, only just made it into its letter. */
+const LINES = [40, 45, 50, 60, 70]
+
+export function traitsOf(marks: { code: string; score: number; symbol: string }[]): Traits {
+  const subjects = new Map<string, string[]>()
+  for (const m of marks) {
+    const subject = m.code.split(' ')[0]
+    subjects.set(subject, [...(subjects.get(subject) ?? []), m.symbol])
+  }
+  let specialist: Traits['specialist'] = null
+  for (const [subject, symbols] of subjects) {
+    // General studies is not a speciality.
+    if (subject === 'GST' || symbols.some((x) => x !== 'A')) continue
+    if (!specialist || symbols.length > specialist.count) specialist = { subject, count: symbols.length }
+  }
+  return {
+    nineties: marks.filter((m) => m.score >= 90).length,
+    onTheLine: marks.filter((m) => LINES.some((line) => m.score === line || m.score === line + 1)).length,
+    specialist,
+  }
+}
+
+/**
+ * Everyone's persona and the next closest one. Each rule says how near the student is to it, where 1 or more
+ * means it is theirs; the first rule met, in this order, wins.
+ */
+export function rankPersonas(s: Omit<WrappedStats, 'persona'>): { persona: PersonaId; runnerUp: PersonaId | null } {
   const gpas = s.semesters.map((x) => x.gpa)
-  const last = gpas.at(-1) ?? 0
-  const low = Math.min(...gpas.slice(0, -1), 5)
-  const perSemester = s.semesters.length ? s.courses / s.semesters.length : 0
-  if (s.completion !== null && s.completion < 50 && s.cgpa >= 4) return 'maverick'
-  if (s.cgpa >= 4.5) return 'scholar'
-  if (s.completion !== null && s.completion >= 85) return 'finisher'
-  if (gpas.length > 2 && last - low >= 0.7) return 'comeback'
-  if (s.cgpa >= 3.5) return 'strategist'
-  if (perSemester >= 8) return 'sprinter'
-  return 'explorer'
+  const changes = gpas.slice(1).map((g, i) => Math.round((g - gpas[i]) * 100) / 100)
+  let rises = 0
+  let longest = 0
+  for (const change of changes) {
+    rises = change > 0 ? rises + 1 : 0
+    longest = Math.max(longest, rises)
+  }
+  const enough = gpas.length > 2
+  const spread = enough ? Math.round((Math.max(...gpas) - Math.min(...gpas)) * 100) / 100 : 0
+  const climbed = enough ? Math.round((gpas[gpas.length - 1] - Math.min(...gpas.slice(0, -1))) * 100) / 100 : 0
+  const done = s.completion
+  const rules: [PersonaId, number][] = [
+    ['maverick', done === null ? 0 : Math.min(s.cgpa / 4, done < 50 ? 1 : (100 - done) / 51)],
+    ['perfectionist', (s.traits?.nineties ?? 0) / 5],
+    ['scholar', s.cgpa / 4.5],
+    ['specialist', (s.traits?.specialist?.count ?? 0) / 4],
+    ['rocket', longest / 3],
+    ['finisher', (done ?? 0) / 85],
+    ['comeback', climbed / 0.7],
+    ['rollercoaster', Math.min(Math.max(0, ...changes), Math.max(0, ...changes.map((c) => -c)))],
+    ['clutch', (s.traits?.onTheLine ?? 0) / 5],
+    ['steady', !enough ? 0 : spread <= 0.3 ? 1 : 0.3 / spread],
+    ['strategist', s.cgpa / 3.5],
+    ['sprinter', (gpas.length ? s.courses / gpas.length : 0) / 8],
+  ]
+  const met = rules.filter(([, near]) => near >= 1)
+  const persona = met[0]?.[0] ?? 'explorer'
+  const closest = rules.filter(([, near]) => near > 0 && near < 1).sort((a, b) => b[1] - a[1])
+  return { persona, runnerUp: met[1]?.[0] ?? closest[0]?.[0] ?? (persona === 'explorer' ? null : 'explorer') }
 }
 
 type Mark = CourseMark & { start: string }
@@ -215,18 +283,24 @@ function courseHighlights(marks: Mark[]) {
     .map((symbol) => ({ symbol, count: latest.filter((m) => m.symbol === symbol).length }))
     .filter((g) => g.count)
 
+  // An all-A semester beats a bigger pile of A's with something else in it.
   let mostAs: WrappedStats['mostAs'] = null
+  const sweeps = new Set<string>()
+  const rank = (a: number, of: number) => (a === of && of >= 3 ? 1000 : 0) + a
   for (const m of latest) {
     const same = latest.filter((x) => x.level === m.level && x.semester === m.semester)
     const a = same.filter((x) => x.symbol === 'A').length
-    if (a && (!mostAs || a >= mostAs.a)) mostAs = { level: m.level, semester: m.semester, a, of: same.length }
+    if (a === same.length && same.length > 1) sweeps.add(`${m.level}-${m.semester}`)
+    if (a && (!mostAs || rank(a, same.length) >= rank(mostAs.a, mostAs.of))) mostAs = { level: m.level, semester: m.semester, a, of: same.length }
   }
+  if (mostAs) mostAs.sweeps = sweeps.size
 
   return {
     best: best ? strip(best) : null,
     toughest: toughest && toughest.code !== best!.code ? strip(toughest) : null,
     grades,
     mostAs,
+    traits: traitsOf(latest),
   }
 }
 
@@ -237,7 +311,7 @@ const shortProgramme = (name: string) => name.replace(/^Bachelor of Science(?: \
 
 export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): WrappedStats {
   const codes = new Set<string>()
-  const graded: (SemesterStat & { start: string })[] = []
+  const graded: (SemesterStat & { start: string; units: number })[] = []
   const marks: Mark[] = []
   let reached = 0
   let started = ''
@@ -259,14 +333,19 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
         if (c.status !== 'COMPLETED' || typeof c.score !== 'number' || !c.symbol) continue
         marks.push({ ...at, code: code.slice(0, 12), name: (c.course_name ?? '').trim().slice(0, 80), score: Math.round(c.score), symbol: c.symbol })
       }
-      if (sem.gpa > 0) {
-        graded.push({ ...at, gpa: Math.round(sem.gpa * 100) / 100 })
-      }
+      // A semester with graded units counts even at 0.00.
+      const units = sem.total_credit_unit ?? 0
+      if (sem.gpa > 0 || units > 0) graded.push({ ...at, units, gpa: Math.round(sem.gpa * 100) / 100 })
     }
   }
   graded.sort((a, b) => a.level - b.level || a.semester - b.semester || a.start.localeCompare(b.start))
-  // A repeated semester keeps its latest attempt.
-  const unique = new Map(graded.map(({ start: _start, ...s }) => [`${s.level}-${s.semester}`, s]))
+  // The API can list one semester twice, e.g. a second entry holding a single 1-unit course. The entry with the
+  // most units is the semester's real result; between equals (a repeat) the latest wins.
+  const unique = new Map<string, SemesterStat & { units: number }>()
+  for (const { start: _start, ...s } of graded) {
+    const key = `${s.level}-${s.semester}`
+    if (s.units >= (unique.get(key)?.units ?? 0)) unique.set(key, s)
+  }
   const completion = averageCompletion(progress)
   const programmeName = (dash.student?.programme_name ?? '').trim()
   const done = dash.summary?.course_unit_summary?.completed_unit ?? 0
@@ -278,15 +357,15 @@ export function buildStats(dash: ApiDashboard, progress: ApiProgress[]): Wrapped
       ? { name: shortProgramme(programmeName), faculty: (dash.student?.faculty ?? '').trim().slice(0, 80), level: reached }
       : null,
     started: started || null,
-    name: (dash.student?.full_name ?? '').trim().split(/\s+/)[0] ?? '',
+    name: (dash.student?.full_name ?? '').trim().split(/\s+/)[0]?.slice(0, 40) ?? '',
     courses: codes.size,
     codes: [...codes],
     cgpa: Math.floor((dash.summary?.overall_cgpa ?? 0) * 100) / 100,
-    semesters: [...unique.values()],
+    semesters: [...unique.values()].map(({ units: _units, ...s }) => s),
     completion: completion?.pct ?? null,
     completionCourses: completion?.used ?? 0,
   }
-  return { ...base, persona: pickPersona(base) }
+  return { ...base, ...rankPersonas(base) }
 }
 
 // ---------- Share links ----------
@@ -301,10 +380,12 @@ export function encodeStats(s: WrappedStats): string {
     mark(s.best),
     mark(s.toughest),
     (s.grades ?? []).map((g) => [g.symbol, g.count]),
-    s.mostAs ? [s.mostAs.level, s.mostAs.semester, s.mostAs.a, s.mostAs.of] : null,
+    s.mostAs ? [s.mostAs.level, s.mostAs.semester, s.mostAs.a, s.mostAs.of, s.mostAs.sweeps ?? 0] : null,
     s.units ? [s.units.done, s.units.required] : null,
     s.programme ? [s.programme.name, s.programme.faculty, s.programme.level] : null,
     s.started ?? null,
+    s.traits ? [s.traits.nineties, s.traits.onTheLine, s.traits.specialist && [s.traits.specialist.subject, s.traits.specialist.count]] : null,
+    s.runnerUp ?? null,
   ]
   const compact = [
     2, s.name, s.courses, s.codes.slice(0, MAX_CODES), s.cgpa,
@@ -325,7 +406,7 @@ function decodeExtras(raw: any): Partial<WrappedStats> {
   const must = (ok: boolean) => {
     if (!ok) throw new Error('bad link')
   }
-  const [best, toughest, grades, mostAs, units, programme, started = null] = raw
+  const [best, toughest, grades, mostAs, units, programme, started = null, traits = null, runnerUp = null] = raw
   const mark = (m: any): CourseMark | null => {
     if (m === null) return null
     const [code, name, score, symbol, level, semester] = m
@@ -337,14 +418,21 @@ function decodeExtras(raw: any): Partial<WrappedStats> {
   if (units !== null) must(num(units[1], 1, 999) && num(units[0], 0, units[1]))
   if (programme !== null) must(str(programme[0], 80) && str(programme[1], 80) && LEVELS.includes(programme[2]))
   if (started !== null) must(str(started, 10) && DAY.test(started))
+  if (mostAs?.[4] !== undefined) must(num(mostAs[4], 0, 20))
+  if (traits !== null) must(num(traits[0], 0, 999) && num(traits[1], 0, 999) && (traits[2] === null || (str(traits[2][0], 12) && num(traits[2][1], 1, 999))))
+  if (runnerUp !== null) must(PERSONAS.some((x) => x.id === runnerUp))
   return {
     best: mark(best),
     toughest: mark(toughest),
     grades: grades.map(([symbol, count]: [string, number]) => ({ symbol, count })),
-    mostAs: mostAs && { level: mostAs[0], semester: mostAs[1], a: mostAs[2], of: mostAs[3] },
+    mostAs: mostAs && { level: mostAs[0], semester: mostAs[1], a: mostAs[2], of: mostAs[3], ...(mostAs[4] === undefined ? {} : { sweeps: mostAs[4] }) },
     units: units && { done: units[0], required: units[1] },
     programme: programme && { name: programme[0], faculty: programme[1], level: programme[2] },
     started,
+    runnerUp,
+    ...(traits === null ? {} : {
+      traits: { nineties: traits[0], onTheLine: traits[1], specialist: traits[2] && { subject: traits[2][0], count: traits[2][1] } },
+    }),
   }
 }
 

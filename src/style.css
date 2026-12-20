@@ -71,3 +71,19 @@ button, a { font: inherit; color: inherit; background: none; border: 0; padding:
 .actions :disabled { opacity: 0.5; }
 .toast { position: fixed; inset: auto auto 32px 50%; translate: -50% 0; border: 0; background: #fff; color: #111; padding: 12px 20px; border-radius: 24px; font-weight: 600; white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Sign-in, before the story. */
+.signin { position: fixed; inset: 0; display: grid; overflow: auto; padding: 24px; background: #4d1418; color: #f6b2c1; }
+.signin form { margin: auto; display: grid; gap: 14px; width: min(320px, 100%); }
+.signin h1 { font: 400 48px/1 'Anton'; text-transform: uppercase; }
+.signin label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.signin input { width: 100%; padding: 12px 14px; border: 2px solid transparent; border-radius: 12px; background: #fff; color: #111; font: inherit; font-size: 16px; }
+.signin input:focus { border-color: #f6b2c1; }
+.signin button { padding: 12px; border-radius: 24px; font-weight: 700; }
+.signin .primary { background: #f6b2c1; color: #4d1418; }
+.signin :disabled { opacity: 0.6; cursor: default; }
+.signin .error { color: #fff; font-weight: 600; }
+.signin small { font-size: 12px; line-height: 1.5; opacity: 0.85; }
+
+/* The progress bar belongs to the player, not to the card being shared. */
+.capturing .bars, .screen:has(.sheet) .bars { display: none; }

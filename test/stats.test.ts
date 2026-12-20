@@ -4,7 +4,7 @@ import { shots, wallLayout } from '../src/scenes/grades'
 import { barLayout } from '../src/scenes/semesters'
 import { buildScenes } from '../src/scenes'
 import { chartPoints } from '../src/scenes/trend'
-import { DEMO, REQUIRED_UNITS, averageCompletion, bestSemester, biggestJump, buildStats, decodeStats, degreeClass, encodeStats } from '../src/stats'
+import { DEMO, REQUIRED_UNITS, averageCompletion, rankPersonas, bestSemester, biggestJump, buildStats, decodeStats, degreeClass, encodeStats } from '../src/stats'
 
 test('a share link gives back the same stats', () => {
   const stats = { ...DEMO, name: 'Adé', completion: null }
@@ -99,7 +99,7 @@ test('course highlights use the latest finished attempt, and never an awaited re
   expect(stats.best).toMatchObject({ code: 'DDD 201', score: 80 })
   expect(stats.toughest).toMatchObject({ code: 'CCC 101', score: 45 })
   expect(stats.grades).toEqual([{ symbol: 'A', count: 3 }, { symbol: 'D', count: 1 }])
-  expect(stats.mostAs).toEqual({ level: 200, semester: 1, a: 2, of: 2 })
+  expect(stats.mostAs).toEqual({ level: 200, semester: 1, a: 2, of: 2, sweeps: 1 })
   expect(stats.programme).toEqual({ name: 'BSc Software Engineering', faculty: 'School of Computing', level: 200 })
 })
 
@@ -138,4 +138,33 @@ test('the story starts at the earliest semester that has a course', () => {
   expect(stats.started).toBe('2024-09-02')
   expect(decodeStats(encodeStats(stats))!.started).toBe('2024-09-02')
   expect(decodeStats(encodeStats({ ...stats, started: '2024-13-01' }))).toBeNull()
+})
+
+test('a one-unit entry does not replace the semester it shares a slot with', () => {
+  const sem = (gpa: number, total_credit_unit: number, semester_start_date: string) =>
+    ({ semester_type: 'SECOND_SEMESTER', gpa, total_credit_unit, semester_start_date, courses: [] })
+  const semesters = [sem(4.11, 18, '2025-09-01'), sem(5, 1, '2026-09-01')]
+  expect(buildStats({ programme_level_enrollment: [{ level: '300_LEVEL', semesters }] }, []).semesters).toEqual([{ level: 300, semester: 2, gpa: 4.11 }])
+})
+
+test('the climb never stops on the way', () => {
+  for (const cgpa of [1.5, 1.51, 2.4, 3.5, 4.35, 4.51, 5]) {
+    const legs = climbPath(cgpa)
+    legs.forEach((leg, i) => {
+      if (i) expect(leg.start).toBeCloseTo(legs[i - 1].end)
+      // Still moving where one stretch hands over to the next, and never backwards.
+      if (i) expect(leg.ease(0.001)).toBeGreaterThan(0)
+      for (let p = 0.05; p <= 1; p += 0.05) expect(leg.ease(p)).toBeGreaterThanOrEqual(leg.ease(p - 0.05) - 1e-9)
+    })
+  }
+})
+
+test('every student gets a persona and, with results, a runner-up', () => {
+  const stats = (gpas: number[], extra = {}) => ({ ...DEMO, completion: null, traits: undefined, cgpa: 3, courses: 10,
+    semesters: gpas.map((gpa, i) => ({ level: 100 * (1 + Math.floor(i / 2)), semester: (1 + (i % 2)) as 1 | 2, gpa })), ...extra })
+  expect(rankPersonas(stats([2, 2.5, 3, 3.6])).persona).toBe('rocket')
+  expect(rankPersonas(stats([3, 3.1, 2.9])).persona).toBe('steady')
+  expect(rankPersonas(stats([4, 2.5, 3.8, 2.6])).persona).toBe('rollercoaster')
+  expect(rankPersonas(stats([], { cgpa: 0, courses: 6 }))).toEqual({ persona: 'explorer', runnerUp: null })
+  expect(rankPersonas(stats([4.35, 4.36, 4.3], { cgpa: 4.35 }))).toEqual({ persona: 'steady', runnerUp: 'strategist' })
 })

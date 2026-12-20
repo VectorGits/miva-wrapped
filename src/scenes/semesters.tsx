@@ -123,7 +123,11 @@ export function reveal(stats: WrappedStats): Omit<Scene, 'slot'> {
     return Math.max(12, (gpa / 5) * FULL)
   }
   const mark = LEVEL_WORDMARKS[`${top.level}L`] ?? LEVEL_WORDMARKS['100L']
-  const note = top.gpa >= 5 ? 'A perfect score. Frame it.'
+  /** Every semester that reached the top GPA. */
+  const tied = bars.flatMap((b, i) => (b.gpa === top.gpa ? [i] : []))
+  const note = tied.length > 1
+    ? top.gpa >= 5 ? `${tied.length} perfect semesters!` : `${top.gpa.toFixed(2)}, ${tied.length} times over.`
+    : top.gpa >= 5 ? 'A perfect score. Frame it.'
     : top.gpa >= 4.5 ? 'Straight-up brilliant.'
     : top.gpa >= 3.5 ? 'You were locked in.'
     : 'Your strongest run yet.'
@@ -142,7 +146,7 @@ export function reveal(stats: WrappedStats): Omit<Scene, 'slot'> {
   const land = winAt + 0.9
 
   return {
-    id: 'best-semester', dur: land + 4.4, rest: land + 2, bg: BLUE, fg: MERINO, label: `Your best semester was ${spoken(top)}, with a GPA of ${top.gpa.toFixed(2)}.`, tiles,
+    id: 'best-semester', dur: land + 4.4, rest: land + 2, bg: BLUE, fg: MERINO, label: `Your best semester was ${spoken(top)}, with a GPA of ${top.gpa.toFixed(2)}. ${tied.length > 1 ? note : ''}`, tiles,
     Back: () => <img className="texture" src={sparkles} alt="" style={{ left: -10.68, top: -22.04 }} />,
     Front: ({ guess }) => (
       <>
@@ -166,7 +170,7 @@ export function reveal(stats: WrappedStats): Omit<Scene, 'slot'> {
           <T key={i} f="anton" s={22} y={FLOOR - 37} x={b.x} c={BLUE} k="num" style={{ width: w, textAlign: 'center' }}>{b.semester}</T>
         ))}
         {bars.map((b, i) => (
-          <T key={i} f="anton" s={19} y={FLOOR - 12 - 32} x={b.x - 10} c={MERINO} k="val" style={{ width: w + 20, textAlign: 'center' }}>0.00</T>
+          <T key={i} f="anton" s={w < 38 ? 15 : 19} y={FLOOR - 12 - 32} x={b.x - 10} c={MERINO} k="val" style={{ width: w + 20, textAlign: 'center' }}>0.00</T>
         ))}
         <Levels levels={levels} />
         {guess !== null && <Flag x={bars[guess].x + w / 2} />}
@@ -192,7 +196,7 @@ export function reveal(stats: WrappedStats): Omit<Scene, 'slot'> {
         }
         tl.call(sfx, ['tick'], at + 0.1)
       })
-      tl.to(bar[best], { backgroundColor: MERINO, duration: 0.2 }, land)
+      tl.to(tied.map((i) => bar[i]), { backgroundColor: MERINO, duration: 0.2 }, land)
       tl.to(bar[best], { keyframes: { scaleX: [1, 1.3, 1] }, duration: 0.6, ease: 'sine.inOut' }, land)
       tl.fromTo($('.callout'), { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.5, ease: BACK }, land)
       tl.call(sfx, ['slam'], land + 0.1)

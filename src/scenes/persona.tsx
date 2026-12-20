@@ -26,6 +26,7 @@ const CREAM = '#FFF8E8'
 /** The darker of each persona's two colours, which reads well on the cream card. */
 const INKS: Record<PersonaId, string> = {
   scholar: '#1B49C4', finisher: '#00315F', strategist: '#A81010', maverick: '#B04E17', comeback: '#22702C', explorer: '#1D6529', sprinter: '#C44400',
+  rocket: '#2B1B6B', steady: '#0F6E6E', rollercoaster: '#7A1FA2', perfectionist: '#7A5C00', clutch: '#0B7A3B', specialist: '#8A3B12',
 }
 
 /** A simple bold shape for each persona, drawn on a 100 by 100 field. */
@@ -37,18 +38,32 @@ export const EMBLEMS: Record<PersonaId, ReactNode> = {
   comeback: <g fill="none" stroke="currentColor" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round"><path d="M12 36 40 70 82 26" /><path d="M58 22h28v28" /></g>,
   explorer: <><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" strokeWidth="7" /><path d="M70 30 58 58 30 70l12-28Z" /></>,
   sprinter: <g fill="none" stroke="currentColor" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round"><path d="m14 24 24 26-24 26M42 24l24 26-24 26M70 24l18 26-18 26" /></g>,
+  rocket: <><path d="M50 6c16 12 22 30 18 56H32C28 36 34 18 50 6Z" /><path d="M32 46 16 72h17ZM68 46l16 26H67ZM40 68h20L50 94Z" /></>,
+  steady: <path d="M12 26h76v12H12Zm0 18h76v12H12Zm0 18h76v12H12Z" />,
+  rollercoaster: <path d="M6 70C20 20 34 20 46 50s24 34 48-28" fill="none" stroke="currentColor" strokeWidth="11" strokeLinecap="round" />,
+  perfectionist: <path d="m50 6 12 29 32 3-24 21 7 31-27-17-27 17 7-31L6 38l32-3Z" />,
+  clutch: <g fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round"><circle cx="50" cy="54" r="34" /><path d="M50 34v20l13 9M38 8h24" /></g>,
+  specialist: <><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" strokeWidth="8" /><circle cx="50" cy="50" r="22" fill="none" stroke="currentColor" strokeWidth="8" /><circle cx="50" cy="50" r="7" /></>,
 }
 
 /** The two numbers that earned the persona. */
 export function facts(stats: WrappedStats): [string, string][] {
   const gpas = stats.semesters.map((s) => s.gpa)
   const best = stats.semesters.length ? stats.semesters[bestSemester(stats.semesters)].gpa.toFixed(2) : null
-  const cgpa: [string, string] = [stats.cgpa.toFixed(2), 'CGPA']
+  const cgpa: [string, string] | null = stats.cgpa > 0 ? [stats.cgpa.toFixed(2), 'CGPA'] : null
   const done: [string, string] | null = stats.completion === null ? null : [`${stats.completion}%`, 'of activities']
   const top: [string, string] | null = best === null ? null : [best, 'best semester']
   const courses: [string, string] = [String(stats.courses), 'courses']
   const As = stats.grades?.find((g) => g.symbol === 'A')?.count
+  const changes = gpas.slice(1).map((g, i) => g - gpas[i])
+  const { nineties = 0, onTheLine = 0, specialist = null } = stats.traits ?? {}
   const picks: Record<PersonaId, ([string, string] | null)[]> = {
+    rocket: [top, cgpa],
+    steady: [gpas.length ? [(Math.max(...gpas) - Math.min(...gpas)).toFixed(2), 'widest gap'] : null, cgpa],
+    rollercoaster: changes.length ? [[`+${Math.max(0, ...changes).toFixed(2)}`, 'biggest climb'], [Math.min(0, ...changes).toFixed(2), 'biggest dip']] : [cgpa],
+    perfectionist: [nineties ? [String(nineties), 'scores of 90+'] : null, cgpa],
+    clutch: [onTheLine ? [String(onTheLine), 'on the line'] : null, cgpa],
+    specialist: [specialist ? [String(specialist.count), `A’s in ${specialist.subject}`] : null, cgpa],
     maverick: [cgpa, done],
     scholar: [cgpa, As ? [String(As), As === 1 ? 'A grade' : 'A grades'] : top],
     finisher: [done, cgpa],
@@ -64,7 +79,8 @@ export function persona(stats: WrappedStats): Omit<Scene, 'slot'> {
   const index = PERSONAS.findIndex((p) => p.id === stats.persona)
   const me = PERSONAS[index]
   // The reel passes at least one full round, overshoots by one name, then comes back.
-  const stop = index < 3 ? index + 14 : index + 7
+  const stop = index + PERSONAS.length
+  const next = PERSONAS.find((p) => p.id === stats.runnerUp)
   const names = Array.from({ length: stop + 3 }, (_, k) => PERSONAS[k % PERSONAS.length].name)
 
   const ink = INKS[me.id]
@@ -72,7 +88,7 @@ export function persona(stats: WrappedStats): Omit<Scene, 'slot'> {
 
   return {
     id: 'persona', dur: 13, rest: 9.8, bg: PERSONAS[0].bg, fg: PERSONAS[0].fg,
-    label: `Your academic persona is ${me.name}. ${me.tagline} ${earned.map((fact) => fact.join(' ')).join(', ')}.`, tiles,
+    label: `Your academic persona is ${me.name}. ${next ? `Runner-up: ${next.name}. ` : ''}${me.tagline} ${earned.map((fact) => fact.join(' ')).join(', ')}.`, tiles,
     Front: () => (
       <div className="a reel" style={{ inset: 0, color: PERSONAS[0].fg }}>
         <div className="a dial" style={{ inset: 0, opacity: 0 }}>
@@ -82,7 +98,7 @@ export function persona(stats: WrappedStats): Omit<Scene, 'slot'> {
           <div className="a" style={tick('right', 16, 175)} />
         </div>
         {names.map((name, k) => (
-          <T key={k} f="alegreya" s={88} y={CENTRE - 53} c="currentColor" w={900} lh="106px" k="name">{name}</T>
+          <T key={k} f="alegreya" s={fit('Alegreya Sans', name, 88, 350)} y={CENTRE - 53} c="currentColor" w={900} lh="106px" k="name">{name}</T>
         ))}
         {/* The collectible the reel turns into. */}
         <div className="a card" style={{ left: 40, top: 150, width: 310, height: 552, borderRadius: 28, background: CREAM, border: `10px solid ${ink}`, boxSizing: 'border-box', overflow: 'hidden', color: ink, boxShadow: '0 18px 40px rgba(0,0,0,.28)', opacity: 0 }}>
@@ -100,6 +116,7 @@ export function persona(stats: WrappedStats): Omit<Scene, 'slot'> {
               </div>
             ))}
           </div>
+          {next && <T f="sans" s={15} y={468} c={ink} w={700} k="next" style={{ width: 290 }}>Runner-up: {next.name}</T>}
           <div className="t" style={{ left: 0, width: 290, bottom: 14, textAlign: 'center', font: "18px 'Anton'", letterSpacing: '.18em', color: ink }}>MIVA WRAPPED</div>
           <div className="a shine" style={{ left: -140, top: -60, width: 90, height: 660, rotate: '20deg', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent)', pointerEvents: 'none' }} />
         </div>
@@ -146,6 +163,7 @@ export function persona(stats: WrappedStats): Omit<Scene, 'slot'> {
         tl.call(sfx, ['slam'], 8.35 + i * 0.5)
       })
       tl.call(sfx, ['happy'], 9.3)
+      if ($('.next').length) tl.fromTo($('.next'), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4 }, 9.3)
       tl.fromTo($('.shine'), { x: 0 }, { x: 560, duration: 1.1, ease: 'power1.inOut', repeat: -1, repeatDelay: 1.4, immediateRender: false }, 7.9)
       tl.fromTo($('.card'), { rotation: 0 }, { rotation: 2, duration: 0.9, ease: 'sine.inOut', immediateRender: false }, 8)
       tl.to($('.card'), { rotation: -2, duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 8.9)
