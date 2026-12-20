@@ -1,4 +1,6 @@
 import '@fontsource/anton/latin-400.css'
+import '@fontsource/big-shoulders-display/latin-900'
+import '@fontsource/fredoka/latin-700'
 import '@fontsource/chokokutai/latin-400.css'
 import '@fontsource/shrikhand/latin-400.css'
 import '@fontsource/anta/latin-400.css'
@@ -8,9 +10,14 @@ import '@fontsource/familjen-grotesk/latin-700.css'
 import '@fontsource-variable/instrument-sans/index.css'
 import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import './style.css'
+import { inject } from '@vercel/analytics'
 import { createRoot } from 'react-dom/client'
 import { App, type Loaded } from './App'
 import { DEMO, decodeStats } from './stats'
+
+// Counts visits on Vercel (it does nothing while developing). A shared link carries a student's results after the
+// "#", and the address could carry anything after the "?", so only the page itself is sent.
+inject({ beforeSend: (event) => ({ ...event, url: event.url.split(/[#?]/)[0] }) })
 
 /** What to play at once, or null to ask the student to sign in. */
 async function load(): Promise<Loaded | null> {
@@ -31,7 +38,7 @@ async function load(): Promise<Loaded | null> {
 
 // Cards measure their text while building, so the fonts have to be there first.
 const fonts = Promise.all([
-  '16px Anton', '16px Chokokutai', '16px Shrikhand', '16px Anta', "16px 'Bagel Fat One'", "900 16px 'Alegreya Sans'",
+  '16px Anton', "900 16px 'Big Shoulders Display'", '700 16px Fredoka', '16px Chokokutai', '16px Shrikhand', '16px Anta', "16px 'Bagel Fat One'", "900 16px 'Alegreya Sans'",
   "700 16px 'Familjen Grotesk'", "700 16px 'Instrument Sans Variable'", "800 16px 'Bricolage Grotesque Variable'",
 ].map((f) => document.fonts.load(f)))
 const giveUp = new Promise((done) => setTimeout(done, 4000))

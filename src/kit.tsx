@@ -90,6 +90,8 @@ export const FONTS = {
   bagel: "'Bagel Fat One'",
   alegreya: "'Alegreya Sans'",
   familjen: "'Familjen Grotesk'",
+  shoulders: "'Big Shoulders Display'",
+  fredoka: "'Fredoka'",
 }
 
 /** The Figma entrances: fade in while sliding from an offset. */

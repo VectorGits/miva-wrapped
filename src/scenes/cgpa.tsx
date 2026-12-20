@@ -1,5 +1,5 @@
 import { gsap } from 'gsap'
-import { BACK, OUT, T, TILE_COUNT, fit, rise, ticks, type Scene, type Tile } from '../kit'
+import { BACK, FONTS, OUT, T, TILE_COUNT, fit, rise, ticks, type Scene, type Tile } from '../kit'
 import { sfx } from '../sound'
 import { degreeClass, type WrappedStats } from '../stats'
 
@@ -118,13 +118,13 @@ export function cgpa(stats: WrappedStats): Omit<Scene, 'slot'> {
               <path d={`M0 ${along(0) + 2}H390`} stroke={SAND} strokeWidth={6} />
             </svg>
             {MARKS.map((v) => (
-              <div key={v} className="t mark-n" style={{ left: 88, top: along(v) - 24, height: 48, lineHeight: '48px', fontFamily: 'Anton', fontSize: 30, color: SAND, transformOrigin: '0 50%' }}>
+              <div key={v} className="t mark-n" style={{ left: 88, top: along(v) - 24, height: 48, lineHeight: '48px', fontFamily: FONTS.shoulders, fontWeight: 900, fontSize: 30, color: SAND, transformOrigin: '0 50%' }}>
                 {v.toFixed(1)}
               </div>
             ))}
           </div>
           {CLASSES.map((c) => (
-            <div key={c.from} className="a name" style={{ left: 40, top: POINTER - 30, width: 600, height: 60, display: 'grid', placeItems: 'center', fontFamily: 'Anton', fontSize: 38, color: SAND, whiteSpace: 'nowrap' }}>
+            <div key={c.from} className="a name" style={{ left: 40, top: POINTER - 30, width: 600, height: 60, display: 'grid', placeItems: 'center', fontFamily: FONTS.shoulders, fontWeight: 900, fontSize: 38, color: SAND, whiteSpace: 'nowrap' }}>
               {c.name.replace('\n', ' ')}
             </div>
           ))}
@@ -132,15 +132,15 @@ export function cgpa(stats: WrappedStats): Omit<Scene, 'slot'> {
         {/* The ruler fades out under the heading and the closing line. */}
         <div className="a" style={{ left: 0, top: 0, width: 390, height: 190, background: `linear-gradient(${WINE} 55%, transparent)` }} />
         <div className="a" style={{ left: 0, bottom: 0, width: 390, height: 160, background: `linear-gradient(transparent, ${WINE} 55%)` }} />
-        <T f="anton" s={36} y={50} c={SAND} k="head">WHERE YOU STAND</T>
+        <T f="shoulders" s={38} w={900} y={50} c={SAND} k="head">WHERE YOU STAND</T>
         {/* The pointer: a flag carrying your number, level with its place on the ruler. */}
         <div className="a marker" style={{ left: 74, top: POINTER - 56, width: 210, height: 112, transformOrigin: '0 50%' }}>
           <svg className="a" width="210" height="112" style={{ left: 0, top: 0 }}>
             <path className="flag" d="M0 56 30 0H200a10 10 0 0 1 10 10v92a10 10 0 0 1-10 10H30Z" fill={SAND} />
           </svg>
-          <div className="t value" style={{ left: 26, width: 184, top: 0, lineHeight: '110px', textAlign: 'center', fontFamily: 'Anton', fontSize: 82, color: WINE }}>0.00</div>
+          <div className="t value" style={{ left: 26, width: 184, top: 0, lineHeight: '110px', textAlign: 'center', fontFamily: FONTS.shoulders, fontWeight: 900, fontSize: 82, color: WINE }}>0.00</div>
         </div>
-        <T f="sans" s={fit('Instrument Sans Variable', note, 26, 350)} y={744} c={SAND} w={700} k="note">{note}</T>
+        <T f="brico" s={fit('Bricolage Grotesque Variable', note, 26, 350)} y={744} c={SAND} w={700} k="note">{note}</T>
         {CONFETTI.map((p, i) => (
           <div key={i} className="a confetti" style={{ left: p.x, top: -30, width: p.w, height: p.h, background: i % 3 ? SAND : '#F6B2C1', opacity: 0 }} />
         ))}

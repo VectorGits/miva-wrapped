@@ -98,26 +98,26 @@ export function persona(stats: WrappedStats): Omit<Scene, 'slot'> {
           <div className="a" style={tick('right', 16, 175)} />
         </div>
         {names.map((name, k) => (
-          <T key={k} f="alegreya" s={fit('Alegreya Sans', name, 88, 350)} y={CENTRE - 53} c="currentColor" w={900} lh="106px" k="name">{name}</T>
+          <T key={k} f="fredoka" s={fit('Fredoka', name, 88, 350)} y={CENTRE - 53} c="currentColor" w={700} lh="106px" k="name">{name}</T>
         ))}
         {/* The collectible the reel turns into. */}
         <div className="a card" style={{ left: 40, top: 150, width: 310, height: 552, borderRadius: 28, background: CREAM, border: `10px solid ${ink}`, boxSizing: 'border-box', overflow: 'hidden', color: ink, boxShadow: '0 18px 40px rgba(0,0,0,.28)', opacity: 0 }}>
-          <T f="sans" s={14} y={20} c={ink} w={700} k="intro" style={{ width: 290, letterSpacing: '.12em' }}>YOUR ACADEMIC PERSONA</T>
+          <T f="brico" s={14} y={20} c={ink} w={700} k="intro" style={{ width: 290, letterSpacing: '.12em' }}>YOUR ACADEMIC PERSONA</T>
           <div className="a emblem" style={{ left: 60, top: 56, width: 170, height: 170, borderRadius: '50%', background: ink, color: CREAM, display: 'grid', placeItems: 'center' }}>
             <svg viewBox="0 0 100 100" width="112" height="112" fill="currentColor" style={{ position: 'static' }}>{EMBLEMS[me.id]}</svg>
           </div>
-          <T f="alegreya" s={fit('Alegreya Sans', me.name, 66, 262)} y={238} c={ink} w={900} lh="80px" k="title" style={{ width: 290 }}>{me.name}</T>
-          <T f="sans" s={18} y={326} c={ink} w={700} k="tag" style={{ width: 290 }}>{me.tagline}</T>
+          <T f="fredoka" s={fit('Fredoka', me.name, 66, 262)} y={238} c={ink} w={700} lh="80px" k="title" style={{ width: 290 }}>{me.name}</T>
+          <T f="brico" s={18} y={326} c={ink} w={700} k="tag" style={{ width: 290 }}>{me.tagline}</T>
           <div className="a" style={{ left: 0, top: 376, width: 290, display: 'flex', justifyContent: 'center', gap: 12 }}>
             {earned.map(([value, caption]) => (
               <div key={caption} className="fact" style={{ width: 124, padding: '8px 0 10px', borderRadius: 16, border: `3px solid ${ink}`, textAlign: 'center' }}>
-                <div style={{ font: "42px/1.1 'Anton'" }}>{value}</div>
-                <div style={{ fontFamily: FONTS.sans, fontWeight: 700, fontSize: 13 }}>{caption}</div>
+                <div style={{ font: "700 40px/1.1 'Fredoka'" }}>{value}</div>
+                <div style={{ fontFamily: FONTS.brico, fontWeight: 700, fontSize: 13 }}>{caption}</div>
               </div>
             ))}
           </div>
-          {next && <T f="sans" s={15} y={468} c={ink} w={700} k="next" style={{ width: 290 }}>Runner-up: {next.name}</T>}
-          <div className="t" style={{ left: 0, width: 290, bottom: 14, textAlign: 'center', font: "18px 'Anton'", letterSpacing: '.18em', color: ink }}>MIVA WRAPPED</div>
+          {next && <T f="brico" s={15} y={468} c={ink} w={700} k="next" style={{ width: 290 }}>Runner-up: {next.name}</T>}
+          <div className="t" style={{ left: 0, width: 290, bottom: 14, textAlign: 'center', font: "700 17px 'Fredoka'", letterSpacing: '.18em', color: ink }}>MIVA WRAPPED</div>
           <div className="a shine" style={{ left: -140, top: -60, width: 90, height: 660, rotate: '20deg', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent)', pointerEvents: 'none' }} />
         </div>
       </div>
