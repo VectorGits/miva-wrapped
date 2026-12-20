@@ -9,6 +9,8 @@ import type { WrappedStats } from './stats'
 
 const HOLD_MS = 220
 const params = new URLSearchParams(location.search)
+/** On a phone held upright the card takes the whole screen. */
+const fullScreen = () => innerWidth < 600 && innerHeight > innerWidth
 /** ?still freezes every card in its final state, for checking against the design. */
 const STILL = params.has('still')
 
@@ -127,11 +129,23 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
   // ---- Fit the fixed 390 x 844 stage to the window ----
   useLayoutEffect(() => {
     const resize = () => {
+      const full = fullScreen()
       const margin = innerWidth < 600 ? 0 : 24
       const scale = Math.min((innerHeight - margin) / H, (innerWidth - margin) / W, 1.7)
-      tilt.current!.style.width = `${W * scale}px`
-      tilt.current!.style.height = `${H * scale}px`
-      stage.current!.style.transform = `scale(${scale})`
+      // Full screen, the stage is the whole window and the design sits in the middle of it, undistorted:
+      // --dx and --dy are what is left over on each side, filled with the card's colour and pattern.
+      const width = full ? innerWidth / scale : W
+      const height = full ? innerHeight / scale : H
+      tilt.current!.style.width = `${width * scale}px`
+      tilt.current!.style.height = `${height * scale}px`
+      const el = stage.current!
+      el.style.width = `${width}px`
+      el.style.height = `${height}px`
+      el.style.transform = `scale(${scale})`
+      el.style.setProperty('--dx', `${(width - W) / 2}px`)
+      el.style.setProperty('--dy', `${(height - H) / 2}px`)
+      el.style.setProperty('--bleed', String(Math.max(width / W, height / H)))
+      el.classList.toggle('full', full)
     }
     resize()
     addEventListener('resize', resize)
@@ -140,7 +154,8 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
 
   // ---- Idle sway and pointer tilt ----
   useEffect(() => {
-    if (reduced) return
+    // A card that fills the screen must not swing: it would show the black behind it.
+    if (reduced || fullScreen()) return
     const el = tilt.current!
     gsap.set(el, { transformPerspective: 1000 })
     const idle = gsap.timeline({ repeat: -1 })
@@ -290,41 +305,43 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
           className="stage" ref={stage} data-scene={scene.id}
           onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={(e) => e.preventDefault()}
         >
-          {visits.map((v) => layer(v, 'back'))}
-          <div className="tiles">
-            {Array.from({ length: TILE_COUNT }, (_, i) => (
-              <div key={i} className="tile" ref={(el) => { if (el) tiles.current[i] = el }} />
-            ))}
-          </div>
-          {visits.map((v) => layer(v, 'front'))}
+          <div className="design">
+            {visits.map((v) => layer(v, 'back'))}
+            <div className="tiles">
+              {Array.from({ length: TILE_COUNT }, (_, i) => (
+                <div key={i} className="tile" ref={(el) => { if (el) tiles.current[i] = el }} />
+              ))}
+            </div>
+            {visits.map((v) => layer(v, 'front'))}
 
-          <div className="bars" aria-hidden>
-            {Array.from({ length: slots }, (_, s) => (
-              <div key={s} className={'seg' + (scene.quiz && s === scene.slot ? ' waiting' : '')} style={{ left: 16 + s * (segment + 6), width: segment }}>
-                <i />
-              </div>
-            ))}
-          </div>
+            <div className="bars" aria-hidden>
+              {Array.from({ length: slots }, (_, s) => (
+                <div key={s} className={'seg' + (scene.quiz && s === scene.slot ? ' waiting' : '')} style={{ left: 16 + s * (segment + 6), width: segment }}>
+                  <i />
+                </div>
+              ))}
+            </div>
 
-          <div data-nocapture="" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-            <button className="ctl" style={{ left: 8 }} aria-label={mute ? 'Turn sound on' : 'Turn sound off'} onClick={toggleMute}>
-              <svg viewBox="0 0 24 24">
-                <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
-                <path d={mute ? 'm15.5 9.5 5 5m0-5-5 5' : 'M15 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11'} />
-              </svg>
-            </button>
-            {now.i === 0 && (
-              <button className="motion" aria-pressed={reduced} onClick={() => setReduced(!reduced)}>
-                {reduced ? 'Motion is reduced' : 'Reduce motion'}
+            <div data-nocapture="" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+              <button className="ctl" style={{ left: 8 }} aria-label={mute ? 'Turn sound on' : 'Turn sound off'} onClick={toggleMute}>
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+                  <path d={mute ? 'm15.5 9.5 5 5m0-5-5 5' : 'M15 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11'} />
+                </svg>
               </button>
-            )}
-            {!scene.quiz && now.i < scenes.length - 1 && (
-              <button className="ctl" style={{ right: 8 }} aria-label="Share this card" onClick={share}>
-                <svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12v7h14v-7" /></svg>
-              </button>
-            )}
+              {now.i === 0 && (
+                <button className="motion" aria-pressed={reduced} onClick={() => setReduced(!reduced)}>
+                  {reduced ? 'Motion is reduced' : 'Reduce motion'}
+                </button>
+              )}
+              {!scene.quiz && now.i < scenes.length - 1 && (
+                <button className="ctl" style={{ right: 8 }} aria-label="Share this card" onClick={share}>
+                  <svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12v7h14v-7" /></svg>
+                </button>
+              )}
+            </div>
+            <div className="mark">MIVA WRAPPED</div>
           </div>
-          <div className="mark">MIVA WRAPPED</div>
         </div>
       </div>
       <p className="sr" aria-live="polite">{scene.label}</p>

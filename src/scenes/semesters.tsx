@@ -57,7 +57,7 @@ export function guessCard(stats: WrappedStats): Omit<Scene, 'slot'> {
 
   return {
     id: 'guess', dur: 0, quiz: true, rest: 2, bg: BLUE, fg: MERINO, label: 'Which was your best semester? Tap your guess.', tiles,
-    Back: () => <img src={questions} alt="" style={{ left: -38.6, top: -6.73, opacity: 0.45 }} />,
+    Back: () => <img className="texture" src={questions} alt="" style={{ left: -38.6, top: -6.73, opacity: 0.45 }} />,
     Front: ({ answer }) => {
       const pick = (i: number, el: HTMLElement) => {
         const stage = el.closest('.stage')!
@@ -143,7 +143,7 @@ export function reveal(stats: WrappedStats): Omit<Scene, 'slot'> {
 
   return {
     id: 'best-semester', dur: land + 4.4, rest: land + 2, bg: BLUE, fg: MERINO, label: `Your best semester was ${spoken(top)}, with a GPA of ${top.gpa.toFixed(2)}.`, tiles,
-    Back: () => <img src={sparkles} alt="" style={{ left: -10.68, top: -22.04 }} />,
+    Back: () => <img className="texture" src={sparkles} alt="" style={{ left: -10.68, top: -22.04 }} />,
     Front: ({ guess }) => (
       <>
         <T f="sans" s={20} y={50} c={ROCK} w={700} k="head">YOUR BEST SEMESTER</T>

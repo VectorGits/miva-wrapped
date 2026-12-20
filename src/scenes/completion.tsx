@@ -47,15 +47,17 @@ export function completion(stats: WrappedStats): Omit<Scene, 'slot'> {
     id: 'completion', dur: 9, rest: 5.6, bg: GRAPE, fg: SUN, label: `You finished ${pct} percent of your course activities. ${quip}`, tiles,
     Back: () => (
       <>
-        <img src={dotGrid} alt="" style={{ left: 11, top: 38 }} />
+        <img className="texture" src={dotGrid} alt="" style={{ left: 11, top: 38 }} />
         <svg className="a full" width="390" height="844" style={{ left: 0, top: 0 }}>
           <path d={`M0 ${LINE}H390`} stroke={SUN} strokeWidth={3} strokeDasharray="10 9" opacity={0.7} />
         </svg>
         {/* The stream that fills the card, thinning away once the level is reached. */}
         <div className="a stream" style={{ left: 28, top: -20, width: 24, height: H + 40, borderRadius: 12, background: TANGERINE, transformOrigin: '50% 0', opacity: 0 }} />
         <div className="a sea" style={{ left: 0, top: waveTop, width: 780, height: H + 40 }}>
+          {/* A second copy one swell to the left, for screens wider than the design. */}
+          <img className="slosh" src={wave} alt="" style={{ left: -260, top: 0 }} />
           <img className="slosh" src={wave} alt="" style={{ left: 0, top: 0 }} />
-          <div className="a" style={{ left: 0, top: 290, width: 780, height: H, background: TANGERINE }} />
+          <div className="a" style={{ left: -260, top: 290, width: 1040, height: H, background: TANGERINE }} />
         </div>
       </>
     ),

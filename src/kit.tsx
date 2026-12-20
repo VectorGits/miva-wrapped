@@ -104,7 +104,7 @@ export function pop(tl: gsap.core.Timeline, el: gsap.TweenTarget, at: number, fr
 }
 
 /** A card's full-screen background pattern from Figma. */
-export const Texture = ({ src }: { src: string }) => <img src={src} alt="" style={{ left: 0, top: 0 }} />
+export const Texture = ({ src }: { src: string }) => <img className="texture" src={src} alt="" style={{ left: 0, top: 0 }} />
 
 interface TextProps {
   f: keyof typeof FONTS
