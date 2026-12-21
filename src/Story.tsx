@@ -4,7 +4,7 @@ import { H, TILE_COUNT, W, tileVars, type SceneProps } from './kit'
 import { buildScenes } from './scenes'
 import { captureCard, shareLink } from './share'
 import { ShareSheet, Toast, type Shot } from './ShareSheet'
-import { isMuted, setMuted, sfx, silently, unlock } from './sound'
+import { armMusic, isMuted, setMuted, sfx, silently, unlock } from './sound'
 import type { WrappedStats } from './stats'
 
 const HOLD_MS = 220
@@ -190,6 +190,9 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
     }
   }, [reduced])
 
+  // Music from the first slide: now if the viewer already tapped, else on their first tap or key press.
+  useEffect(() => armMusic(), [])
+
   // ---- Taps, holds and keys ----
   const press = useRef<{ timer: number; held: boolean } | null>(null)
   const next = useCallback(() => {
@@ -340,7 +343,7 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
                 </button>
               )}
             </div>
-            <div className="mark">MIVA WRAPPED</div>
+            <div className="mark">{location.host.replace(/^www\./, '')}</div>
           </div>
         </div>
       </div>

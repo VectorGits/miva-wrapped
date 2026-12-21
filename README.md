@@ -32,7 +32,7 @@ To fill `local/me.json` from a MivaX dump folder: `npm run stats -- ../scripts/d
 - `src/scenes/`: one file per card. Each gives its colours, its 19 tiles, its markup and its GSAP timeline.
 - `src/kit.tsx`: easing curves and shared pieces.
 - `src/stats.ts`: the data shape, the MivaX conversion, persona and degree rules, share links.
-- `src/sound.ts`: sound effects, made in the browser. There are no audio files.
+- `src/sound.ts`: sound effects, made in the browser, plus the background music player. Music tracks go in `src/music/` (see the README there); with none, there is no music.
 
 **Morphing.** Every card describes the same 19 tiles. On a change the player tweens each tile from where it is
 to where the next card wants it, so the floor of one card becomes the decimal point and confetti of the next.

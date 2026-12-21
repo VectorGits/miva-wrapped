@@ -168,3 +168,19 @@ test('every student gets a persona and, with results, a runner-up', () => {
   expect(rankPersonas(stats([], { cgpa: 0, courses: 6 }))).toEqual({ persona: 'explorer', runnerUp: null })
   expect(rankPersonas(stats([4.35, 4.36, 4.3], { cgpa: 4.35 }))).toEqual({ persona: 'steady', runnerUp: 'strategist' })
 })
+
+test('the hardest course gets a note that fits its grade, in letters the pen can write', async () => {
+  const { toughNote } = await import('../src/scenes/highlights')
+  const letters = new Set('0123456789/ abdeopstuychilnr')
+  const notes = [95, 70, 69, 60, 59, 50, 49, 45, 44, 40].map(toughNote)
+  expect(notes).toEqual(['still an a', 'still an a', 'not bad at all', 'not bad at all', 'but you passed', 'but you passed', 'close call', 'close call', 'by a hair', 'by a hair'])
+  for (const note of notes) for (const c of note) expect(letters.has(c)).toBe(true)
+})
+
+test('the best course gets a note that fits its grade, in letters the pen can write', async () => {
+  const { bestNote } = await import('../src/scenes/highlights')
+  const letters = new Set('0123456789/ abdeopstuychilnr')
+  const notes = [100, 90, 89, 80, 79, 70, 69, 60, 59, 50, 49].map(bestNote)
+  expect(new Set(notes).size).toBe(6)
+  for (const note of notes) for (const c of note) expect(letters.has(c)).toBe(true)
+})

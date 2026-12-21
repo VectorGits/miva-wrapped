@@ -37,7 +37,7 @@ button, a { font: inherit; color: inherit; background: none; border: 0; padding:
 .ctl svg { width: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .motion { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; height: 40px; padding: 0 18px; border-radius: 20px; background: rgb(0 0 0 / 0.7); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .shot-only { display: none; }
-.mark { display: none; position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font: 12px/1 'Anton'; letter-spacing: 0.14em; color: var(--bar); }
+.mark { display: none; position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font: 700 13px/1 'Bricolage Grotesque Variable', sans-serif; letter-spacing: 0.02em; color: var(--bar); }
 .capturing .mark, .capturing .shot-only { display: block; }
 
 .pill { position: absolute; border-radius: 40px; font-weight: 700; font-size: 18px; white-space: pre; }
@@ -87,3 +87,39 @@ button, a { font: inherit; color: inherit; background: none; border: 0; padding:
 
 /* The progress bar belongs to the player, not to the card being shared. */
 .capturing .bars, .screen:has(.sheet) .bars { display: none; }
+
+/* The waiting card shown while Miva answers. */
+.loader { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; padding: 24px 24px 40px; overflow: hidden; transition: background-color 0.7s, color 0.7s; }
+.loader .art { position: relative; width: min(390px, 100%); min-height: 0; overflow: hidden; border-radius: 0 0 28px 28px; animation: loader-in 0.5s both; }
+.loader .line { margin-top: 8px; min-height: 2.4em; max-width: 340px; text-align: center; font: 700 30px/1.15 'Fredoka', sans-serif; }
+.loader .caret { display: inline-block; width: 3px; height: 0.9em; margin-left: 3px; vertical-align: -0.1em; background: currentColor; animation: loader-blink 0.8s steps(2) infinite; }
+.loader .step { margin-top: 14px; max-width: 320px; text-align: center; font-size: 13px; opacity: 0.75; }
+.loader .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@keyframes loader-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes loader-blink { 50% { opacity: 0; } }
+
+.loader .tile { position: absolute; top: 0; padding: 8px 10px; border-radius: 6px; background: #f3ffe9; color: #0f6f6a; font: 400 20px/1 'Anton', sans-serif; animation: loader-drop 2.6s cubic-bezier(0.4, 0, 0.9, 0.6) infinite; }
+@keyframes loader-drop { 0% { transform: translateY(-80px); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(min(60vh, 420px)); opacity: 0; } }
+
+.loader .gears { position: absolute; left: 50%; top: 50%; width: min(340px, 100%); aspect-ratio: 1; transform: translate(-50%, -50%); overflow: visible; }
+.loader .gears path { animation: loader-spin linear infinite; }
+.loader .gears .ccw { animation-direction: reverse; }
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+
+.loader .sheet { position: absolute; left: 50%; top: 50%; width: 220px; height: 280px; margin: -150px 0 0 -110px; border-radius: 8px; background: #fbf6e9 repeating-linear-gradient(transparent 0 26px, #b9d3ea 26px 27px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); transform: rotate(-4deg); animation: loader-sway 3.4s ease-in-out infinite; }
+.loader .sheet svg { position: absolute; inset: 50px 10px auto 10px; width: calc(100% - 20px); }
+.loader .sheet path { stroke-dasharray: 1 2; stroke-dashoffset: 1.01; animation: loader-write 3.2s ease-in-out infinite; }
+.loader .sheet path + path { animation-delay: 0.9s; }
+@keyframes loader-write { 0% { stroke-dashoffset: 1.01; } 45%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes loader-sway { 50% { transform: rotate(-1deg) translateY(-6px); } }
+
+.loader .bars { position: absolute; inset: 12% 8% 0; display: flex; align-items: flex-end; gap: 4%; }
+.loader .bars i { flex: 1; height: calc(var(--h) * 100%); border-radius: 10px 10px 0 0; background: #4f7a53; transform-origin: 50% 100%; animation: loader-grow 3.2s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.loader .bars i.top { background: #d4f53c; }
+@keyframes loader-grow { 0% { transform: scaleY(0); } 35%, 85% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loader *, .loader { animation: none !important; transition: none !important; }
+  .loader .tile { top: 30%; }
+  .loader .sheet path { stroke-dashoffset: 0; }
+}
