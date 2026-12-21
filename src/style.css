@@ -83,6 +83,8 @@ button, a { font: inherit; color: inherit; background: none; border: 0; padding:
 .signin .primary { background: #f6b2c1; color: #4d1418; }
 .signin :disabled { opacity: 0.6; cursor: default; }
 .signin .error { color: #fff; font-weight: 600; }
+.signin .help { justify-self: center; font-size: 13px; font-weight: 600; color: inherit; opacity: 0.9; text-decoration: underline; text-underline-offset: 3px; }
+.signin small a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .signin small { font-size: 12px; line-height: 1.5; opacity: 0.85; }
 
 /* The progress bar belongs to the player, not to the card being shared. */
@@ -123,3 +125,13 @@ button, a { font: inherit; color: inherit; background: none; border: 0; padding:
   .loader .tile { top: 30%; }
   .loader .sheet path { stroke-dashoffset: 0; }
 }
+.privacy { position: fixed; inset: 0; overflow: auto; padding: 24px; background: #4d1418; color: #f6b2c1; }
+.privacy article { margin: 0 auto; width: min(640px, 100%); display: grid; gap: 14px; font-size: 16px; line-height: 1.55; }
+.privacy h1 { font: 400 48px/1 'Anton'; text-transform: uppercase; }
+.privacy h2 { margin-top: 10px; font: 700 20px/1.2 'Bricolage Grotesque Variable', sans-serif; color: #fff; }
+.privacy ul { display: grid; gap: 10px; padding-left: 20px; }
+.privacy a { color: #fff; text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.privacy .back { font-weight: 700; }
+.privacy .when { opacity: 0.75; font-size: 14px; }
+.privacy code { padding: 1px 5px; border-radius: 4px; background: rgb(255 255 255 / 0.12); }
+

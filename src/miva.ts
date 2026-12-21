@@ -76,6 +76,7 @@ async function mivaxProgress(email: string, password: string): Promise<Progress>
   if (!MIVAX) return { rows: [], why: 'MivaX is switched off' }
   const since = performance.now()
   let step = 'sign-in'
+  let session = ''
   try {
     const login = await fetch(`${MIVAX}/login`, {
       method: 'POST',
@@ -88,6 +89,7 @@ async function mivaxProgress(email: string, password: string): Promise<Progress>
     if (!login.ok || typeof sent.sessionId !== 'string') {
       return { rows: [], why: `MivaX could not sign in (${login.status}: ${String(sent.error ?? 'no reply').slice(0, 80)}, ${took(since)})` }
     }
+    session = sent.sessionId
     step = 'course list'
     const got = performance.now()
     const res = await fetch(`${MIVAX}/courses/${encodeURIComponent(sent.sessionId)}`, { signal: AbortSignal.timeout(MIVAX_COURSES_MS) })
@@ -100,6 +102,9 @@ async function mivaxProgress(email: string, password: string): Promise<Progress>
   } catch (e) {
     const timedOut = e instanceof DOMException && e.name === 'TimeoutError'
     return { rows: [], why: `MivaX ${timedOut ? `took too long on the ${step}` : `could not be reached for the ${step}`} (${took(since)})` }
+  } finally {
+    // Its login session is only needed for this one read, so ask it to delete the session straight away.
+    if (session) void fetch(`${MIVAX}/login/${encodeURIComponent(session)}`, { method: 'DELETE', keepalive: true }).catch(() => {})
   }
 }
 

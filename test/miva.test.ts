@@ -75,7 +75,8 @@ test('MivaX is asked for course activity only when allowed and Miva\'s own cours
   expect(stats).toMatchObject({ completion: 45, completionCourses: 2 })
   expect(notice).toBeNull()
   expect(steps).toHaveLength(1)
-  expect(asked(fetch, 'marvelly.com.ng/login')).toHaveLength(1)
+  expect(asked(fetch, 'marvelly.com.ng/login')).toHaveLength(2)
+  expect(asked(fetch, 'marvelly.com.ng/login').at(-1)?.[1]).toMatchObject({ method: 'DELETE' })
 
   const quiet = serve(sis(mivax()))
   const without = await signIn('a@example.com', 'x')

@@ -3,12 +3,15 @@ import { Loader } from './Loader'
 import { SignInError, signIn } from './miva'
 import { stopMusic, unlock } from './sound'
 import { Story } from './Story'
-import { DEMO, type WrappedStats } from './stats'
+import type { WrappedStats } from './stats'
 
 export interface Loaded {
   stats: WrappedStats
   notice: string | null
 }
+
+/** Where a student can report a problem. Never ask for a password there. */
+const SUPPORT = 'https://forms.gle/sC9e46KgmVzgdtpt8'
 
 /** The sign-in screen, then the story. A shared link or a dev view skips the first. */
 export function App({ initial }: { initial: Loaded | null }) {
@@ -44,25 +47,24 @@ function SignIn({ onDone }: { onDone: (loaded: Loaded) => void }) {
       {busy && <Loader step={step} />}
       <form onSubmit={submit}>
         <h1>Miva Wrapped</h1>
-        <p>Your time at Miva, card by card.</p>
+        <p>Your time at Miva, wrapped in cards.</p>
         <label>
           School email
           <input name="email" type="email" autoComplete="username" required disabled={busy} />
         </label>
         <label>
-          Portal password
+          Password
           <input name="password" type="password" autoComplete="current-password" required disabled={busy} />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? step : 'Show my Wrapped'}</button>
-        <button type="button" disabled={busy} onClick={() => {
-          unlock()
-          onDone({ stats: DEMO, notice: null })
-        }}>See a sample first</button>
         <small>
-          Made by students, not by Miva. Your records come straight from Miva and nothing is saved here. Your course activity is counted by
-          MivaX, a student-run server. A link you share carries your first name and results.
+          Made by Miva students <a href="https://x.com/Vect0r_x" target="_blank" rel="noopener noreferrer">@Vect0r_x</a> and{' '}
+          <a href="https://x.com/marvelly_ng" target="_blank" rel="noopener noreferrer">@marvelly_ng</a>. Your password is only used to sign
+          you in and is never stored.<br />
+          <a href="/privacy">Privacy Policy</a>
         </small>
+        <a className="help" href={SUPPORT} target="_blank" rel="noopener noreferrer">Something wrong? Message the developers</a>
       </form>
     </main>
   )
