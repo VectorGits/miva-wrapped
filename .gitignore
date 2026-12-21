@@ -5,3 +5,6 @@ dist
 # real student records: never commit
 local/
 dump-out*/
+
+# Password lock for before launch. Untracked so it is not deployed; to lock the site again, remove this line and commit the file.
+middleware.ts
