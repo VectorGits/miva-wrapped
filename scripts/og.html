@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Source for public/og.png (1200x630). Render it with scripts/make-og.mjs. -->
+<style>
+  @font-face { font-family: 'Bricolage'; font-weight: 200 800; src: url('../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #4d1418; position: relative; font-family: 'Bricolage', sans-serif; }
+  .row { position: absolute; left: 0; width: 1200px; height: 90px; background-size: auto 100%; background-repeat: repeat-x; }
+  .pink { background-color: #f6b2c1; background-image: url('../src/assets/phrase-dark.svg'); }
+  .dark { background-color: #4d1418; background-image: url('../src/assets/phrase.svg'); }
+  .plate { position: absolute; left: 190px; top: 150px; width: 820px; height: 330px; border-radius: 36px; background: #fff5e1; border: 10px solid #4d1418; text-align: center; padding-top: 62px; }
+  h1 { white-space: nowrap; font-size: 112px; font-weight: 800; line-height: 1; letter-spacing: -0.035em; color: #4d1418; }
+  p { margin-top: 24px; font-size: 36px; font-weight: 600; color: #4d1418; }
+  .url { position: absolute; left: 50%; bottom: -34px; transform: translateX(-50%); background: #e63a32; color: #fff5e1; font-size: 30px; font-weight: 700; padding: 12px 34px; border-radius: 999px; border: 8px solid #4d1418; letter-spacing: 0.01em; }
+</style>
+</head>
+<body>
+  <div class="row pink" style="top:0;background-position:-40px 0"></div>
+  <div class="row dark" style="top:90px;background-position:-380px 0"></div>
+  <div class="row pink" style="top:180px;background-position:-160px 0"></div>
+  <div class="row dark" style="top:270px;background-position:-520px 0"></div>
+  <div class="row pink" style="top:360px;background-position:-300px 0"></div>
+  <div class="row dark" style="top:450px;background-position:-90px 0"></div>
+  <div class="row pink" style="top:540px;background-position:-440px 0"></div>
+  <div class="plate">
+    <h1>Miva Wrapped</h1>
+    <p>Your time at Miva, wrapped in cards.</p>
+    <div class="url">mivawrapped.com</div>
+  </div>
+</body>
+</html>
