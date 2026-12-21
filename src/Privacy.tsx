@@ -62,7 +62,7 @@ export function Privacy() {
         <h2>Code you can check</h2>
         <ul>
           <li>MivaX, the course-activity server: <a href="https://github.com/Marvellye/mivax-cred" {...out}>github.com/Marvellye/mivax-cred</a></li>
-          <li>The Miva Wrapped app: not public yet.</li>
+          <li>The Miva Wrapped app: <a href="https://github.com/VectorGits/miva-wrapped" {...out}>github.com/VectorGits/miva-wrapped</a></li>
         </ul>
 
         <h2>Who made it</h2>

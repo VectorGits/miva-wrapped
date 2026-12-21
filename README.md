@@ -20,8 +20,12 @@ Vite, React and GSAP. Fixed 390 x 844 stage, scaled to the window.
 ## Signing in
 
 `src/miva.ts` calls Miva's student API (`sis-be.miva.university`) from the browser: sign in, then read the dashboard.
-There is no server of our own, and nothing is saved. Course completion is not in that API, so it is read from the
-course site's mobile app service (`lms.miva.university`); if that fails, the completion card is left out.
+There is no server of our own, and the app stores no password or records. Course completion is not in that API, so it
+is read from the course site's mobile app service (`lms.miva.university`) and, when that gives nothing, from MivaX
+([Marvellye/mivax-cred](https://github.com/Marvellye/mivax-cred)), a separate student-run server that also receives the
+sign-in to read the course list. The app asks MivaX to delete its login session right after. If both fail, the
+completion card is left out. What each service sees and keeps is written up on the site's `/privacy` page, which
+lives in `src/Privacy.tsx`: keep it in step with this code.
 
 To fill `local/me.json` from a MivaX dump folder: `npm run stats -- ../scripts/dump-out`.
 `local/` is ignored by git because it holds real student records.
