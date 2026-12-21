@@ -13,6 +13,7 @@ import './style.css'
 import { inject } from '@vercel/analytics'
 import { createRoot } from 'react-dom/client'
 import { App, type Loaded } from './App'
+import { Privacy } from './Privacy'
 import { DEMO, decodeStats } from './stats'
 
 // Counts visits on Vercel (it does nothing while developing). A shared link carries a student's results after the
@@ -45,5 +46,5 @@ const giveUp = new Promise((done) => setTimeout(done, 4000))
 
 void Promise.all([load(), Promise.race([fonts, giveUp])]).then(([data]) => {
   addEventListener('hashchange', () => location.reload())
-  createRoot(document.getElementById('root')!).render(<App initial={data} />)
+  createRoot(document.getElementById('root')!).render(location.pathname === '/privacy' ? <Privacy /> : <App initial={data} />)
 })
