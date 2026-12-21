@@ -12,6 +12,7 @@ import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import './style.css'
 import { inject } from '@vercel/analytics'
 import { createRoot } from 'react-dom/client'
+import { startAnalytics } from './analytics'
 import { App, type Loaded } from './App'
 import { Privacy } from './Privacy'
 import { DEMO, decodeStats } from './stats'
@@ -19,6 +20,8 @@ import { DEMO, decodeStats } from './stats'
 // Counts visits on Vercel (it does nothing while developing). A shared link carries a student's results after the
 // "#", and the address could carry anything after the "?", so only the page itself is sent.
 inject({ beforeSend: (event) => ({ ...event, url: event.url.split(/[#?]/)[0] }) })
+// Anonymous counts of a few actions through Umami, once VITE_UMAMI_ID is set (see analytics.ts).
+startAnalytics()
 
 /** What to play at once, or null to ask the student to sign in. */
 async function load(): Promise<Loaded | null> {

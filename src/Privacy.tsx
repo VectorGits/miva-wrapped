@@ -52,8 +52,11 @@ export function Privacy() {
 
         <h2>Visit counts</h2>
         <p>
-          We use Vercel Analytics to count visits. It sets no cookies, and the part of the address after a <code>#</code> or{' '}
-          <code>?</code>, where your shared results live, is removed before anything is sent.
+          We use two counters, Vercel Analytics and Umami. Vercel Analytics counts visits. Umami counts visits and a few
+          anonymous actions: sign-in started, finished or failed (with a general reason such as &ldquo;wrong details&rdquo;),
+          which card was reached, and shares. Neither sets cookies. Nothing you typed and none of your results are sent, and
+          the part of the address after a <code>#</code> or <code>?</code>, where your shared results live, is left out.
+          If your browser sends &ldquo;Do Not Track&rdquo;, Umami counts nothing.
         </p>
 
         <h2>Code you can check</h2>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { track } from './analytics'
 import { Loader } from './Loader'
 import { SignInError, signIn } from './miva'
 import { stopMusic, unlock } from './sound'
@@ -32,10 +33,14 @@ function SignIn({ onDone }: { onDone: (loaded: Loaded) => void }) {
     setBusy(true)
     setError(null)
     setStep('Getting your records…')
+    track('signin-start')
     try {
-      onDone(await signIn(String(form.get('email')), String(form.get('password')), { useMivax: true, onStep: setStep }))
+      const done = await signIn(String(form.get('email')), String(form.get('password')), { useMivax: true, onStep: setStep })
+      track('signin-ok', { completion: done.stats.completion !== null })
+      onDone(done)
     } catch (err) {
       if (!(err instanceof SignInError)) console.error(err)
+      track('signin-fail', { reason: err instanceof SignInError ? err.kind : 'other' })
       setError(err instanceof SignInError ? err.message : 'Something went wrong while reading your records.')
       stopMusic()
       setBusy(false)
@@ -64,7 +69,7 @@ function SignIn({ onDone }: { onDone: (loaded: Loaded) => void }) {
           you in and is never stored.<br />
           <a href="/privacy">Privacy Policy</a>
         </small>
-        <a className="help" href={SUPPORT} target="_blank" rel="noopener noreferrer">Something wrong? Message the developers</a>
+        <a className="help" href={SUPPORT} target="_blank" rel="noopener noreferrer" onClick={() => track('support-click')}>Something wrong? Message the developers</a>
       </form>
     </main>
   )

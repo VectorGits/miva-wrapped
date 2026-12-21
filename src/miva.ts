@@ -20,7 +20,12 @@ export interface SignInOptions {
 }
 
 /** An error whose message is fit to show to the student. */
-export class SignInError extends Error {}
+export class SignInError extends Error {
+  /** A fixed label for counting what went wrong, with no detail about the student. */
+  constructor(message: string, readonly kind: 'network' | 'wrong-details' | 'miva-error' | 'no-records' | 'no-courses' = 'miva-error') {
+    super(message)
+  }
+}
 
 async function call(path: string, init: RequestInit): Promise<{ status: number; body: any }> {
   try {
@@ -31,7 +36,7 @@ async function call(path: string, init: RequestInit): Promise<{ status: number; 
     })
     return { status: res.status, body: await res.json().catch(() => null) }
   } catch {
-    throw new SignInError('Could not reach Miva. Check your connection and try again.')
+    throw new SignInError('Could not reach Miva. Check your connection and try again.', 'network')
   }
 }
 
@@ -110,7 +115,7 @@ async function mivaxProgress(email: string, password: string): Promise<Progress>
 
 export async function signIn(email: string, password: string, { useMivax = false, onStep }: SignInOptions = {}): Promise<{ stats: WrappedStats; notice: string | null }> {
   const login = await call('/auth/login', { method: 'POST', body: JSON.stringify({ email: email.trim(), password }) })
-  if ([400, 401, 403, 404, 422].includes(login.status)) throw new SignInError('That email and password did not work.')
+  if ([400, 401, 403, 404, 422].includes(login.status)) throw new SignInError('That email and password did not work.', 'wrong-details')
   const token = login.body?.data?.access_token
   if (!token) throw new SignInError('Miva could not sign you in just now. Try again in a little while.')
 
@@ -119,7 +124,7 @@ export async function signIn(email: string, password: string, { useMivax = false
   const direct = courseProgress(who, password)
   const dash = await call('/student/dashboard', { headers: { Authorization: `Bearer ${token}` } })
   if (dash.status !== 200 || !dash.body?.data) {
-    throw new SignInError('You are signed in, but Miva did not send your records. Try again in a little while.')
+    throw new SignInError('You are signed in, but Miva did not send your records. Try again in a little while.', 'no-records')
   }
   // Miva's own course site first; the outside server only when that gives nothing usable.
   let progress = await direct
@@ -132,7 +137,7 @@ export async function signIn(email: string, password: string, { useMivax = false
     else if (!averageCompletion(progress.rows)) reasons.push(`MivaX found ${progress.rows.length} courses but none with activity counted`)
   }
   const stats = buildStats(dash.body.data, progress.rows)
-  if (!stats.courses) throw new SignInError('There are no courses on this account yet, so there is nothing to wrap.')
+  if (!stats.courses) throw new SignInError('There are no courses on this account yet, so there is nothing to wrap.', 'no-courses')
   const missing = stats.completion === null
   if (missing) console.info('[wrapped] no completion:', reasons.join('; '))
   return { stats, notice: missing ? `No completion card: ${reasons.at(-1) ?? 'no data'}.` : null }
