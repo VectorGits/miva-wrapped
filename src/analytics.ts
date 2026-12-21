@@ -8,6 +8,9 @@ declare global {
   }
 }
 
+// Events fired before the script has loaded (the first card, a shared link opening) wait here instead of being lost.
+const waiting: [string, Record<string, Label> | undefined][] = []
+
 export function startAnalytics() {
   const id = import.meta.env.VITE_UMAMI_ID as string | undefined
   if (!id || import.meta.env.DEV) return
@@ -21,12 +24,16 @@ export function startAnalytics() {
   script.dataset.doNotTrack = 'true'
   const domains = import.meta.env.VITE_UMAMI_DOMAINS as string | undefined
   if (domains) script.dataset.domains = domains
+  script.onload = () => {
+    for (const [name, data] of waiting.splice(0)) track(name, data)
+  }
   document.head.append(script)
 }
 
 export function track(name: string, data?: Record<string, Label>) {
   try {
-    window.umami?.track(name, data)
+    if (window.umami) window.umami.track(name, data)
+    else if (waiting.length < 50) waiting.push([name, data])
   } catch {
     // Counting must never get in the way.
   }

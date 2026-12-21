@@ -64,12 +64,12 @@ function SignIn({ onDone }: { onDone: (loaded: Loaded) => void }) {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? step : 'Show my Wrapped'}</button>
         <small>
-          Made by Miva students <a href="https://x.com/Vect0r_x" target="_blank" rel="noopener noreferrer">@Vect0r_x</a> and{' '}
-          <a href="https://x.com/marvelly_ng" target="_blank" rel="noopener noreferrer">@marvelly_ng</a>. Your password is only used to sign
+          Made by Miva students <a href="https://x.com/Vect0r_x" target="_blank" rel="noopener noreferrer" onClick={() => track('link-x', { who: 'vect0r', from: 'signin' })}>@Vect0r_x</a> and{' '}
+          <a href="https://x.com/marvelly_ng" target="_blank" rel="noopener noreferrer" onClick={() => track('link-x', { who: 'marvelly', from: 'signin' })}>@marvelly_ng</a>. Your password is only used to sign
           you in and is never stored.<br />
-          <a href="/privacy">Privacy Policy</a>
+          <a href="/privacy" onClick={() => track('link-privacy')}>Privacy Policy</a>
         </small>
-        <a className="help" href={SUPPORT} target="_blank" rel="noopener noreferrer" onClick={() => track('support-click')}>Something wrong? Message the developers</a>
+        <a className="help" href={SUPPORT} target="_blank" rel="noopener noreferrer" onClick={() => track('support-click', { from: 'signin' })}>Something wrong? Message the developers</a>
       </form>
     </main>
   )

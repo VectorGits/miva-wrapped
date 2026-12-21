@@ -12,7 +12,7 @@ import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import './style.css'
 import { inject } from '@vercel/analytics'
 import { createRoot } from 'react-dom/client'
-import { startAnalytics } from './analytics'
+import { startAnalytics, track } from './analytics'
 import { App, type Loaded } from './App'
 import { Privacy } from './Privacy'
 import { DEMO, decodeStats } from './stats'
@@ -28,6 +28,7 @@ async function load(): Promise<Loaded | null> {
   const link = /^#s=(.+)$/.exec(location.hash)
   if (link) {
     const stats = decodeStats(link[1])
+    if (stats) track('link-open')
     return stats ? { stats, notice: null } : { stats: DEMO, notice: 'That link is broken. Showing a sample.' }
   }
   // Real student data is only ever read by the dev server, never bundled.

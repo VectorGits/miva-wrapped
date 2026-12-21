@@ -1,3 +1,5 @@
+import { track } from './analytics'
+
 const SUPPORT = 'https://forms.gle/sC9e46KgmVzgdtpt8'
 const out = { target: '_blank', rel: 'noopener noreferrer' } as const
 
@@ -6,7 +8,7 @@ export function Privacy() {
   return (
     <main className="privacy">
       <article>
-        <a className="back" href="/">← Back to sign in</a>
+        <a className="back" href="/" onClick={() => track('link-back')}>← Back to sign in</a>
         <h1>Privacy</h1>
         <p className="when">Last updated 21 December 2026</p>
 
@@ -30,7 +32,7 @@ export function Privacy() {
 
         <h2>What MivaX does</h2>
         <p>
-          MivaX is built and run by <a href="https://x.com/marvelly_ng" {...out}>@marvelly_ng</a>. This is what it does with a
+          MivaX is built and run by <a href="https://x.com/marvelly_ng" {...out} onClick={() => track('link-x', { who: 'marvelly', from: 'privacy' })}>@marvelly_ng</a>. This is what it does with a
           sign-in:
         </p>
         <ul>
@@ -54,26 +56,26 @@ export function Privacy() {
         <p>
           We use two counters, Vercel Analytics and Umami. Vercel Analytics counts visits. Umami counts visits and a few
           anonymous actions: sign-in started, finished or failed (with a general reason such as &ldquo;wrong details&rdquo;),
-          which card was reached, and shares. Neither sets cookies. Nothing you typed and none of your results are sent, and
+          which card was reached, shares, opening a shared link, and which of this app&rsquo;s links (the developers&rsquo; profiles, the code, the privacy page, the support form) are clicked. Neither sets cookies. Nothing you typed and none of your results are sent, and
           the part of the address after a <code>#</code> or <code>?</code>, where your shared results live, is left out.
           If your browser sends &ldquo;Do Not Track&rdquo;, Umami counts nothing.
         </p>
 
         <h2>Code you can check</h2>
         <ul>
-          <li>MivaX, the course-activity server: <a href="https://github.com/Marvellye/mivax-cred" {...out}>github.com/Marvellye/mivax-cred</a></li>
-          <li>The Miva Wrapped app: <a href="https://github.com/VectorGits/miva-wrapped" {...out}>github.com/VectorGits/miva-wrapped</a></li>
+          <li>MivaX, the course-activity server: <a href="https://github.com/Marvellye/mivax-cred" {...out} onClick={() => track('link-repo', { repo: 'mivax' })}>github.com/Marvellye/mivax-cred</a></li>
+          <li>The Miva Wrapped app: <a href="https://github.com/VectorGits/miva-wrapped" {...out} onClick={() => track('link-repo', { repo: 'app' })}>github.com/VectorGits/miva-wrapped</a></li>
         </ul>
 
         <h2>Who made it</h2>
         <p>
-          Miva students <a href="https://x.com/Vect0r_x" {...out}>@Vect0r_x</a> (the app) and{' '}
-          <a href="https://x.com/marvelly_ng" {...out}>@marvelly_ng</a> (MivaX).
+          Miva students <a href="https://x.com/Vect0r_x" {...out} onClick={() => track('link-x', { who: 'vect0r', from: 'privacy' })}>@Vect0r_x</a> (the app) and{' '}
+          <a href="https://x.com/marvelly_ng" {...out} onClick={() => track('link-x', { who: 'marvelly', from: 'privacy-credits' })}>@marvelly_ng</a> (MivaX).
         </p>
 
         <h2>Questions or problems</h2>
         <p>
-          <a href={SUPPORT} {...out}>Message the developers</a>. Please never include your password in a message.
+          <a href={SUPPORT} {...out} onClick={() => track('support-click', { from: 'privacy' })}>Message the developers</a>. Please never include your password in a message.
         </p>
       </article>
     </main>
