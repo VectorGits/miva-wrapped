@@ -13,7 +13,10 @@ const CREAM = '#FFF5E1'
 /** Where 100% is. The liquid rises from the foot of the card towards it. */
 const LINE = 150
 /** The pour: when it starts and how long the liquid takes to reach its level. */
-const POUR = 0.7
+const POUR = 0.95
+/** The stream drops from the top of the card before the liquid starts to rise. */
+const FALL_AT = 0.15
+const FALL = 0.75
 const FILLING = 2.8
 /** How far down the card the liquid's surface is at a percentage. */
 const level = (pct: number) => H - (pct / 100) * (H - LINE)
@@ -73,7 +76,7 @@ export function completion(stats: WrappedStats): Omit<Scene, 'slot'> {
           {quip}
         </T>
         <T f="familjen" s={16} y={798} c={surface < 790 ? GRAPE : CREAM} w={700} k="foot">
-          Based on {stats.completionCourses} {stats.completionCourses === 1 ? 'course' : 'courses'} with activity data
+          Based on courses with activity data
         </T>
       </>
     ),
@@ -82,18 +85,20 @@ export function completion(stats: WrappedStats): Omit<Scene, 'slot'> {
       const value = $('.value')[0]
       const stream = $('.stream')[0]
       const fill = gsap.parseEase('power1.inOut')
+      const drop = gsap.parseEase('power2.in')
       const clock = { t: 0 }
       const draw = () => {
         const p = fill(gsap.utils.clamp(0, 1, (clock.t - POUR) / FILLING))
-        const drop = level(pct * p) - surface
+        const down = level(pct * p) - surface
         // The surface heaves while it is being poured into, and then lies nearly still.
         const calm = gsap.utils.clamp(0, 1, (clock.t - POUR - FILLING) / 1.2)
         const heave = Math.sin(clock.t * 5) * (9 - 7 * calm)
-        sea.style.transform = `translateY(${drop + heave}px)`
-        value.style.translate = `0 ${drop + heave}px`
+        sea.style.transform = `translateY(${down + heave}px)`
+        value.style.translate = `0 ${down + heave}px`
         value.textContent = `${Math.round(pct * p)}%`
-        stream.style.opacity = clock.t > POUR - 0.2 && calm < 0.3 && pct > 0 ? '1' : '0'
-        stream.style.transform = `scaleX(${1 - gsap.utils.clamp(0, 1, (clock.t - POUR - FILLING + 0.3) / 0.6)})`
+        const fall = drop(gsap.utils.clamp(0, 1, (clock.t - FALL_AT) / FALL))
+        stream.style.opacity = clock.t > FALL_AT && calm < 0.3 && pct > 0 ? '1' : '0'
+        stream.style.transform = `scaleX(${1 - gsap.utils.clamp(0, 1, (clock.t - POUR - FILLING + 0.3) / 0.6)}) scaleY(${fall})`
       }
       draw()
       tl.to(clock, { t: 9, duration: 9, ease: 'none', onUpdate: draw }, 0)

@@ -94,10 +94,21 @@ function stamp({ $, tiles: [sheet], tl }: Ctx, at: number) {
   tl.to([sheet, ...$('.paper')], { x: '+=8', duration: 0.05, ease: 'none', yoyo: true, repeat: 3 }, at + 0.22)
 }
 
+/** What the pen scribbles under the score of the best course. Only letters the pen can write. */
+export function bestNote(score: number): string {
+  if (score >= 90) return 'you ate that'
+  if (score >= 80) return 'nice one'
+  if (score >= 70) return 'a solid a'
+  if (score >= 60) return 'best you had'
+  if (score >= 50) return 'up and up'
+  return 'a start'
+}
+
 export function bestCourse(m: CourseMark): Omit<Scene, 'slot'> {
+  const note = bestNote(m.score)
   return {
-    id: 'best-course', dur: 8, rest: 5.6, bg: FOREST, fg: LIME, tiles: sheetTiles(1.2),
-    label: `Your best course was ${m.code}, ${m.name}, with ${m.score} out of 100.`,
+    id: 'best-course', dur: 8.2, rest: 6.4, bg: FOREST, fg: LIME, tiles: sheetTiles(1.2),
+    label: `Your best course was ${m.code}, ${m.name}, with ${m.score} out of 100. ${note[0].toUpperCase()}${note.slice(1)}.`,
     Back: () => <Texture src={asterisks} />,
     Front: () => (
       <>
@@ -107,6 +118,7 @@ export function bestCourse(m: CourseMark): Omit<Scene, 'slot'> {
           <Stroke d="M256 300C150 262 52 318 56 408C60 500 176 530 262 508C350 484 364 372 300 318C270 292 222 284 180 292" width={6} k="ring-ink" />
           <Stroke d="M178 594C220 588 262 592 306 584" width={5} k="line-ink" />
           <Stroke d="M188 608C226 602 264 606 300 600" width={5} k="line-ink" />
+          <Writing text={note} x={176} y={626} height={50} pen={4.5} k="note-ink" />
         </Script>
       </>
     ),
@@ -114,21 +126,32 @@ export function bestCourse(m: CourseMark): Omit<Scene, 'slot'> {
       open(ctx)
       write(ctx, '.ring-ink', 3.5, 0.7)
       write(ctx, '.line-ink', 4.25, 0.45)
-      stamp(ctx, 4.9)
+      write(ctx, '.note-ink', 4.85, 1)
+      stamp(ctx, 6)
     },
   }
 }
 
+/** What the pen scribbles under the score of the hardest course. Only letters the pen can write. */
+export function toughNote(score: number): string {
+  if (score >= 70) return 'still an a'
+  if (score >= 60) return 'not bad at all'
+  if (score >= 50) return 'but you passed'
+  if (score >= 45) return 'close call'
+  return 'by a hair'
+}
+
 export function toughestCourse(m: CourseMark): Omit<Scene, 'slot'> {
+  const note = toughNote(m.score)
   return {
     id: 'toughest-course', dur: 8.5, rest: 6.2, bg: MIDNIGHT, fg: LAVENDER, tiles: sheetTiles(-2.6),
-    label: `The one that fought back: ${m.code}, ${m.name}, ${m.score} out of 100. But you passed.`,
+    label: `The one that fought back: ${m.code}, ${m.name}, ${m.score} out of 100. ${note[0].toUpperCase()}${note.slice(1)}.`,
     Back: () => <Texture src={zigzags} />,
     Front: () => (
       <>
         <T f="sans" s={20} y={52} c={LAVENDER} w={700} k="head">THE ONE THAT FOUGHT BACK</T>
         <Script m={m} score={m.score} rot={-2.6} crumpled>
-          <Writing text="but you passed" x={198} y={594} height={55} pen={4.5} k="note-ink" />
+          <Writing text={note} x={198} y={594} height={55} pen={4.5} k="note-ink" />
           <Stroke d="M62 672C120 664 170 670 236 658" width={5} k="line-ink" />
         </Script>
       </>
