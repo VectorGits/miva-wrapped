@@ -49,3 +49,7 @@ It is empty for now, so only the sample student sees that card.
 ## Fonts
 
 All from Fontsource (open licences), except Styro, Chorus and Broadway, which are only used as outlined shapes.
+
+## Analytics
+
+Visits and a few anonymous events (sign-in started, succeeded or failed with a fixed reason, which card was reached, shares) are counted with Umami. Nothing about a student is sent: no names, results or emails. Set `VITE_UMAMI_ID` in Vercel to turn it on; see `.env.example`.

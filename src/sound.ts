@@ -63,6 +63,17 @@ function fade(now: number) {
 function syncMusic() {
   if (!player) return
   const on = !muted && !document.hidden && !held
+  // Browsers stop animation frames in a hidden tab, so a fade-out would never finish and the music would play on.
+  // Cut it there and then; it fades back in from silence when the tab returns.
+  if (document.hidden) {
+    cancelAnimationFrame(fading)
+    fading = 0
+    level = 0
+    target = 0
+    player.volume = 0
+    player.pause()
+    return
+  }
   target = on ? (ducked ? DUCK : 1) : 0
   if (on && player.paused) player.play().catch(() => {})
   if (!fading && level !== target) {
@@ -81,6 +92,7 @@ function startMusic() {
     player!.play().catch(() => {})
   })
   document.addEventListener('visibilitychange', syncMusic)
+  addEventListener('pagehide', () => player?.pause())
 }
 
 /** Lowers the music for a moment so an effect stays clear. */

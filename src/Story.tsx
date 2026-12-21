@@ -2,6 +2,7 @@ import { gsap } from 'gsap'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { H, TILE_COUNT, W, tileVars, type SceneProps } from './kit'
 import { buildScenes } from './scenes'
+import { track } from './analytics'
 import { captureCard, shareLink } from './share'
 import { ShareSheet, Toast, type Shot } from './ShareSheet'
 import { armMusic, isMuted, setMuted, sfx, silently, unlock } from './sound'
@@ -56,6 +57,11 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
     setNow({ i, n: now.n + 1 })
     sfx('slide')
   }, [now, scenes.length, setPaused])
+
+  // Which card people reach, and where they stop. Whether this was a shared link is the only other thing sent.
+  useEffect(() => {
+    track('card', { card: scene.id, link: location.hash.startsWith('#s=') })
+  }, [scene.id])
 
   const goRef = useRef(go)
   goRef.current = go
@@ -248,6 +254,7 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
   // ---- Share ----
   const share = useCallback(async () => {
     const r = running.current!
+    track('share-image', { card: scene.id })
     setPaused(true)
     setShot({ state: 'loading' })
     // Always share the finished card, even when it is tapped halfway through its animation.
@@ -272,6 +279,7 @@ export function Story({ stats, notice }: { stats: WrappedStats; notice: string |
   }, [setPaused, shot])
 
   const copyLink = useCallback(() => {
+    track('share-link')
     void shareLink(stats).then(setToast)
   }, [stats])
 
