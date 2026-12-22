@@ -74,7 +74,10 @@ button, a { font: inherit; color: inherit; background: none; border: 0; padding:
 
 /* Sign-in, before the story. */
 .signin { position: fixed; inset: 0; display: grid; overflow: auto; padding: 24px; background: #4d1418; color: #f6b2c1; }
-.signin form { margin: auto; display: grid; gap: 14px; width: min(320px, 100%); }
+.signin .card { margin: auto; display: grid; gap: 14px; width: min(320px, 100%); }
+.signin p { line-height: 1.5; }
+.signin .wrap-line { font-size: 22px; font-weight: 700; }
+.signin .wrap-line span { font: 400 40px/1 'Anton'; }
 .signin h1 { font: 400 48px/1 'Anton'; text-transform: uppercase; }
 .signin label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 .signin input { width: 100%; padding: 12px 14px; border: 2px solid transparent; border-radius: 12px; background: #fff; color: #111; font: inherit; font-size: 16px; }

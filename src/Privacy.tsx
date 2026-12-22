@@ -8,7 +8,7 @@ export function Privacy() {
   return (
     <main className="privacy">
       <article>
-        <a className="back" href="/" onClick={() => track('link-back')}>← Back to sign in</a>
+        <a className="back" href="/" onClick={() => track('link-back')}>← Back</a>
         <h1>Privacy</h1>
         <p className="when">Last updated 21 December 2026</p>
 

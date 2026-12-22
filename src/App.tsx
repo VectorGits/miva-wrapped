@@ -1,8 +1,4 @@
-import { useState, type FormEvent } from 'react'
 import { track } from './analytics'
-import { Loader } from './Loader'
-import { SignInError, signIn } from './miva'
-import { stopMusic, unlock } from './sound'
 import { Story } from './Story'
 import type { WrappedStats } from './stats'
 
@@ -14,63 +10,37 @@ export interface Loaded {
 /** Where a student can report a problem. Never ask for a password there. */
 const SUPPORT = 'https://forms.gle/sC9e46KgmVzgdtpt8'
 
-/** The sign-in screen, then the story. A shared link or a dev view skips the first. */
+/** The closing note, or the story for a shared link or a dev view. */
 export function App({ initial }: { initial: Loaded | null }) {
-  const [loaded, setLoaded] = useState(initial)
-  return loaded ? <Story {...loaded} /> : <SignIn onDone={setLoaded} />
+  return initial ? <Story {...initial} /> : <Apology />
 }
 
-function SignIn({ onDone }: { onDone: (loaded: Loaded) => void }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [step, setStep] = useState('Getting your records…')
-
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    // The tap unlocks sound now, but the music itself waits until the first slide arrives.
-    unlock(false)
-    setBusy(true)
-    setError(null)
-    setStep('Getting your records…')
-    track('signin-start')
-    try {
-      const done = await signIn(String(form.get('email')), String(form.get('password')), { useMivax: true, onStep: setStep })
-      track('signin-ok', { completion: done.stats.completion !== null })
-      onDone(done)
-    } catch (err) {
-      if (!(err instanceof SignInError)) console.error(err)
-      track('signin-fail', { reason: err instanceof SignInError ? err.kind : 'other' })
-      setError(err instanceof SignInError ? err.message : 'Something went wrong while reading your records.')
-      stopMusic()
-      setBusy(false)
-    }
-  }
-
+function Apology() {
   return (
-    <main className="signin" aria-busy={busy}>
-      {busy && <Loader step={step} />}
-      <form onSubmit={submit}>
+    <main className="signin">
+      <div className="card">
         <h1>Miva Wrapped</h1>
-        <p>Your time at Miva, wrapped in cards.</p>
-        <label>
-          School email
-          <input name="email" type="email" autoComplete="username" required disabled={busy} />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="current-password" required disabled={busy} />
-        </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? step : 'Show my Wrapped'}</button>
+        <p>
+          Apologies. MivaWrapped asked for your school email and password, and we should not have built it that way.
+          Even though the entire process was open and we stated its unofficial status, we shouldn&rsquo;t have gone
+          through with it.
+        </p>
+        <p>
+          We tried to provide the wrapped experience without needing your school login details, but it wasn&rsquo;t possible,
+          which is why we made the codebase public.
+        </p>
+        <p>
+          Thank you to everyone who was excited about this with us, and we&rsquo;re glad to have been able to provide a
+          wrapped experience to some. Keep being stars.
+        </p>
+        <p className="wrap-line">It&rsquo;s a <span>WRAP</span>.</p>
         <small>
           Made by Miva students <a href="https://x.com/Vect0r_x" target="_blank" rel="noopener noreferrer" onClick={() => track('link-x', { who: 'vect0r', from: 'signin' })}>@Vect0r_x</a> and{' '}
-          <a href="https://x.com/marvelly_ng" target="_blank" rel="noopener noreferrer" onClick={() => track('link-x', { who: 'marvelly', from: 'signin' })}>@marvelly_ng</a>. Your password is only used to sign
-          you in and is never stored.<br />
+          <a href="https://x.com/marvelly_ng" target="_blank" rel="noopener noreferrer" onClick={() => track('link-x', { who: 'marvelly', from: 'signin' })}>@marvelly_ng</a>.<br />
           <a href="/privacy" onClick={() => track('link-privacy')}>Privacy Policy</a>
         </small>
-        <a className="help" href={SUPPORT} target="_blank" rel="noopener noreferrer" onClick={() => track('support-click', { from: 'signin' })}>Something wrong? Message the developers</a>
-      </form>
+        <a className="help" href={SUPPORT} target="_blank" rel="noopener noreferrer" onClick={() => track('support-click', { from: 'signin' })}>Questions? Message the developers</a>
+      </div>
     </main>
   )
 }
